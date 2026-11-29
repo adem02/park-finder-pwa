@@ -4,7 +4,7 @@ import type { ParkingId } from '@domain/parking/parking-summary';
 import { POINTS_PER_PHOTO } from '@domain/parking/parking-photo';
 import { Button } from '../../components/button';
 import { IconButton } from '../../components/icon-button';
-import { CloseIcon, ParkingIcon } from '../../components/icons';
+import { CloseIcon, FlagIcon, ParkingIcon } from '../../components/icons';
 import { Sheet } from '../../components/sheet';
 import { useToast } from '../../components/toast';
 import { parkingErrorMessage } from './messages';
@@ -15,10 +15,15 @@ interface PhotosCarouselProps {
   parkingId: ParkingId;
   photos: readonly ParkingPhoto[];
   name: string;
+  /** Signaler une photo d'autrui ; absent : pas de drapeau. */
+  onReport?: (photoId: string) => void;
 }
 
-/** Photos défilables (jusqu'à 3), ou un emplacement neutre. On peut retirer celles qu'on a postées. */
-export function PhotosCarousel({ parkingId, photos, name }: PhotosCarouselProps) {
+/**
+ * Photos défilables (jusqu'à 3), ou un emplacement neutre. On peut retirer celles qu'on a postées,
+ * et signaler celles des autres.
+ */
+export function PhotosCarousel({ parkingId, photos, name, onReport }: PhotosCarouselProps) {
   const [toRemove, setToRemove] = useState<ParkingPhoto | null>(null);
   const removal = useRemoveParkingPhoto();
   const toast = useToast();
@@ -56,9 +61,19 @@ export function PhotosCarousel({ parkingId, photos, name }: PhotosCarouselProps)
               loading={index === 0 ? 'eager' : 'lazy'}
             />
             {photo.isMine && (
-              <span className={styles.removePhoto}>
+              <span className={styles.photoAction}>
                 <IconButton label="Retirer ma photo" onClick={() => setToRemove(photo)}>
                   <CloseIcon width={18} height={18} />
+                </IconButton>
+              </span>
+            )}
+            {!photo.isMine && onReport && (
+              <span className={styles.photoAction}>
+                <IconButton
+                  label={`Signaler un problème avec la photo ${index + 1}`}
+                  onClick={() => onReport(photo.id)}
+                >
+                  <FlagIcon width={18} height={18} />
                 </IconButton>
               </span>
             )}

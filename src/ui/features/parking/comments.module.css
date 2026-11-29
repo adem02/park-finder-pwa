@@ -130,3 +130,10 @@
   font: var(--text-caption);
   color: var(--color-danger);
 }
+
+/* Drapeau discret à droite d'un commentaire d'autrui. */
+.reportComment {
+  margin-left: auto;
+  align-self: flex-start;
+  color: var(--color-text-secondary);
+}

@@ -44,6 +44,8 @@ import {
   type DemoParkingRecord,
 } from '@infrastructure/in-memory/in-memory-parking.store';
 import { InMemoryVoteGateway } from '@infrastructure/in-memory/in-memory-vote.gateway';
+import { InMemoryProblemReportGateway } from '@infrastructure/in-memory/in-memory-problem-report.gateway';
+import { ReportProblem } from '@application/report/report-problem.use-case';
 import { FixedClock } from '@infrastructure/time/system-clock';
 import type { AppContainer } from '@ui/app/app-container';
 import { ContainerProvider } from '@ui/app/container-context';
@@ -63,6 +65,7 @@ export function createTestContainer(
   const profiles = new InMemoryProfileGateway(store, clock, DEMO_ACCOUNT.email);
   const parkings = new InMemoryParkingGateway(store, clock);
   const comments = new InMemoryCommentGateway(store, clock);
+  const problemReports = new InMemoryProblemReportGateway(store);
 
   const container: AppContainer = {
     clock,
@@ -88,11 +91,12 @@ export function createTestContainer(
       toggleVote: new ToggleVote(new InMemoryVoteGateway(store)),
       listParkingComments: new ListParkingComments(comments),
       postComment: new PostComment(comments),
+      reportProblem: new ReportProblem(problemReports),
       getDirections: new GetDirections(new UniversalDirections('Linux')),
       locateUser: new LocateUser(FakeGeolocation.at(ERLON)),
     },
   };
-  return { container, store, clock, auth, photos };
+  return { container, store, clock, auth, photos, problemReports };
 }
 
 /** Rend un écran avec tout ce dont il a besoin : container, cache, toasts, routeur en mémoire. */

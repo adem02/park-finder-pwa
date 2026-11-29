@@ -1,6 +1,7 @@
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   NetworkError,
   NotFoundError,
   ServerError,
@@ -107,6 +108,10 @@ export class FetchHttpClient {
     }
 
     if (response.status === 401) return err(new UnauthorizedError());
+    if (response.status === 403) {
+      const { message, code } = await readError(response);
+      return err(new ForbiddenError(message, code));
+    }
     if (response.status === 404) return err(new NotFoundError());
     if (response.status === 400) {
       const { message, code } = await readError(response);

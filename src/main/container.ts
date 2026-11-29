@@ -24,6 +24,8 @@ import type { ParkingGateway } from '@application/ports/parking.gateway';
 import type { ProfileGateway } from '@application/ports/profile.gateway';
 import type { SessionExpiryPort } from '@application/ports/session-expiry.port';
 import type { VoteGateway } from '@application/ports/vote.gateway';
+import type { ProblemReportGateway } from '@application/ports/problem-report.gateway';
+import { ReportProblem } from '@application/report/report-problem.use-case';
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { BrowserGeolocation } from '@infrastructure/browser/browser-geolocation';
 import { CanvasPhotoProcessor } from '@infrastructure/browser/canvas-photo-processor';
@@ -34,6 +36,7 @@ import { HttpCommentGateway } from '@infrastructure/http/http-comment.gateway';
 import { HttpParkingGateway } from '@infrastructure/http/http-parking.gateway';
 import { HttpProfileGateway } from '@infrastructure/http/http-profile.gateway';
 import { HttpVoteGateway } from '@infrastructure/http/http-vote.gateway';
+import { HttpProblemReportGateway } from '@infrastructure/http/http-problem-report.gateway';
 import { FakeGeolocation } from '@infrastructure/in-memory/fake-geolocation';
 import {
   DEMO_ACCOUNT,
@@ -44,6 +47,7 @@ import { InMemoryCommentGateway } from '@infrastructure/in-memory/in-memory-comm
 import { InMemoryParkingGateway } from '@infrastructure/in-memory/in-memory-parking.gateway';
 import { InMemoryProfileGateway } from '@infrastructure/in-memory/in-memory-profile.gateway';
 import { InMemoryVoteGateway } from '@infrastructure/in-memory/in-memory-vote.gateway';
+import { InMemoryProblemReportGateway } from '@infrastructure/in-memory/in-memory-problem-report.gateway';
 import {
   REIMS_DEMO_POSITION,
   createReimsDemoStore,
@@ -59,6 +63,7 @@ interface Gateways {
   readonly profiles: ProfileGateway;
   readonly votes: VoteGateway;
   readonly comments: CommentGateway;
+  readonly problemReports: ProblemReportGateway;
   readonly geolocation: GeolocationPort;
 }
 
@@ -80,6 +85,7 @@ export function createContainer(env: Env): AppContainer {
       profiles: new HttpProfileGateway(http),
       votes: new HttpVoteGateway(http),
       comments: new HttpCommentGateway(http),
+      problemReports: new HttpProblemReportGateway(http),
       geolocation: new BrowserGeolocation(),
     };
   } else {
@@ -91,6 +97,7 @@ export function createContainer(env: Env): AppContainer {
       profiles: new InMemoryProfileGateway(store, clock, DEMO_ACCOUNT.email),
       votes: new InMemoryVoteGateway(store),
       comments: new InMemoryCommentGateway(store, clock),
+      problemReports: new InMemoryProblemReportGateway(store),
       geolocation: FakeGeolocation.at(REIMS_DEMO_POSITION),
     };
   }
@@ -121,6 +128,7 @@ export function createContainer(env: Env): AppContainer {
       toggleVote: new ToggleVote(gateways.votes),
       listParkingComments: new ListParkingComments(gateways.comments),
       postComment: new PostComment(gateways.comments),
+      reportProblem: new ReportProblem(gateways.problemReports),
       getDirections: new GetDirections(new UniversalDirections()),
       locateUser: new LocateUser(gateways.geolocation),
     },

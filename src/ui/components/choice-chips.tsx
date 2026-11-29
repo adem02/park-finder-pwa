@@ -9,7 +9,8 @@ export interface Choice<T extends string | number> {
 interface ChoiceChipsProps<T extends string | number> {
   legend: string;
   options: readonly Choice<T>[];
-  value: T;
+  /** null : rien n'est encore choisi (aucune option ne doit être présélectionnée). */
+  value: T | null;
   onChange: (value: T) => void;
 }
 
