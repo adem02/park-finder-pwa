@@ -11,6 +11,8 @@ export function useMyModeration(): {
   access: TeamAccess;
   panel: ModerationPanel;
   activeMute: OwnSanction | null;
+  /** Profil chargé : avant, `access` vaut « utilisateur » par défaut. */
+  ready: boolean;
 } {
   const profile = useMyProfile();
   const now = useNow();
@@ -19,5 +21,6 @@ export function useMyModeration(): {
     access: profile.data?.access ?? TeamAccess.plainUser(),
     panel,
     activeMute: panel.activeMute(now),
+    ready: profile.data !== undefined,
   };
 }

@@ -324,3 +324,7 @@
 .deleteError {
   color: var(--color-danger);
 }
+
+.teamIcon {
+  color: var(--color-primary);
+}

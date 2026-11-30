@@ -161,3 +161,10 @@ export const TrophyIcon = (props: IconProps) => (
     <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4" />
   </svg>
 );
+
+/** Bouclier : les actions de l'équipe de modération. */
+export const ShieldIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z" />
+  </svg>
+);

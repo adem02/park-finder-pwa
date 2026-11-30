@@ -13,6 +13,7 @@ import {
   ChevronRightIcon,
   FlagIcon,
   NavigateIcon,
+  ShieldIcon,
 } from '../../components/icons';
 import { useToast } from '../../components/toast';
 import { formatDistance } from '../../format/format-distance';
@@ -35,6 +36,8 @@ import commentStyles from './comments.module.css';
 import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
 import { VerificationBanner } from '../moderation/moderation-labels';
+import { ReportedPill, TeamDecisionNotice } from '../moderation/team-sheets';
+import { useTeamView, type TeamContentView } from '../moderation/use-team-view';
 
 export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const { getDirections } = useUseCases();
@@ -47,6 +50,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const session = useSession();
   const [sheet, setSheet] = useState<'report' | 'directions' | null>(null);
   const [problemTarget, setProblemTarget] = useState<ProblemReportTarget | null>(null);
+  const team = useTeamView(parkingId);
 
   const parking = details.data;
   const directions = useMemo(
@@ -93,6 +97,8 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const me = session.data?.id;
   const isOthers = (authorId: string) => me !== undefined && me !== authorId;
 
+  const parkingTeam = team.viewOf({ kind: 'parking', id: parking.id });
+
   const distance =
     location.data?.source === 'device'
       ? location.data.position.distanceTo(parking.coordinates)
@@ -126,6 +132,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
             ? undefined
             : (photoId) => setProblemTarget({ kind: 'photo', parkingId: parking.id, photoId })
         }
+        teamViewOf={(photoId) => team.viewOf({ kind: 'photo', id: photoId })}
       />
 
       <div className={styles.body}>
@@ -150,6 +157,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         </header>
 
         {parking.verification && <VerificationBanner verification={parking.verification} />}
+        {parkingTeam && <ParkingTeamBar view={parkingTeam} />}
 
         <section className={styles.card} aria-labelledby="availability-title">
           <h2 id="availability-title" className={styles.cardTitle}>
@@ -202,6 +210,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
                   key={comment.id}
                   comment={comment}
                   now={now}
+                  team={team.viewOf({ kind: 'comment', id: comment.id })}
                   onReport={
                     isOthers(comment.author.id)
                       ? () =>
@@ -223,7 +232,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         </section>
 
         {me === parking.addedBy.id && <DeleteParking parkingId={parking.id} />}
-        {isOthers(parking.addedBy.id) && (
+        {isOthers(parking.addedBy.id) && !parkingTeam?.onOpen && (
           <button
             type="button"
             className={problemStyles.reportLink}
@@ -254,11 +263,32 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         onSubmit={submitReport}
       />
       <ProblemReportSheet target={problemTarget} onClose={() => setProblemTarget(null)} />
+      {team.sheet}
       <DirectionsSheet
         open={sheet === 'directions'}
         links={directions}
         onClose={() => setSheet(null)}
       />
     </main>
+  );
+}
+
+/** Ce que l'équipe voit du parking lui-même : signalements, décision, et le menu « Modérer ». */
+function ParkingTeamBar({ view }: { view: TeamContentView }) {
+  const { item, onOpen } = view;
+  return (
+    <div className={styles.teamBar} aria-label="Modération du parking">
+      <ShieldIcon width={16} height={16} />
+      <span>Équipe</span>
+      <ReportedPill count={item.pendingReports.length} />
+      {item.decision && <TeamDecisionNotice item={item} />}
+      {onOpen ? (
+        <Button variant="secondary" onClick={onOpen}>
+          Modérer
+        </Button>
+      ) : (
+        <span>Aucune action</span>
+      )}
+    </div>
   );
 }

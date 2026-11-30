@@ -69,6 +69,10 @@ export class FetchHttpClient {
     return this.request('DELETE', path, options);
   }
 
+  putJson(path: string, body: unknown, options: Omit<RequestOptions, 'body'> = {}): Promise<Result<unknown, GatewayError>> {
+    return this.request('PUT', path, { ...options, body });
+  }
+
   private async request(
     method: string,
     path: string,

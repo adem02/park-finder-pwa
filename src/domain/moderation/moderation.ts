@@ -48,6 +48,14 @@ export class TeamAccess {
     return this.snapshot.role !== 'user';
   }
 
+  /**
+   * Bouton « Modération » du profil (file des signalements, sanctions en cours) : admin et
+   * super-admin. Le modérateur agit depuis les fiches (decisions.md, révision après les maquettes).
+   */
+  hasModerationView(): boolean {
+    return this.snapshot.role === 'admin' || this.snapshot.role === 'super_admin';
+  }
+
   can(permission: string): boolean {
     return this.snapshot.permissions.includes(permission);
   }
