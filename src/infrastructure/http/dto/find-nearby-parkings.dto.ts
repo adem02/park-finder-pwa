@@ -16,6 +16,8 @@ export const parkingItemDtoSchema = z.object({
     score: z.number().int(),
   }),
   verified: z.boolean(),
+  /** « À vérifier » (absent des API antérieures à la modération). */
+  toVerify: z.boolean().optional(),
   createdAt: z.string(),
 });
 

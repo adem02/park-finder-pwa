@@ -18,13 +18,16 @@ export class ParkingDetailsMapper {
         id: dto.id,
         name: dto.name,
         totalSpots: dto.totalSpots,
-        photos: dto.photoItems ?? dto.photos.map((url) => ({ id: url, url, isMine: false })),
+        photos:
+          dto.photoItems?.map((photo) => ({ ...photo, moderation: photo.moderation ?? null })) ??
+          dto.photos.map((url) => ({ id: url, url, isMine: false })),
         coordinates: coordinates.value,
         addedBy: SharedMapper.toAuthor(dto.addedBy),
         availability: SharedMapper.toAvailability(dto.availability),
         votes: ParkingVotes.of(dto.votes.upvotes, dto.votes.downvotes, dto.votes.userVote),
         recentComments: dto.recentComments.map((comment) => SharedMapper.toComment(comment)),
         createdAt: new Date(dto.createdAt),
+        verification: dto.verification ?? null,
       }),
     );
   }

@@ -20,6 +20,7 @@ export class SharedMapper {
       content: dto.content,
       author: SharedMapper.toAuthor(dto.author),
       createdAt: new Date(dto.createdAt),
+      moderation: dto.moderation ?? null,
     });
   }
 }

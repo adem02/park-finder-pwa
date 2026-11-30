@@ -5,6 +5,8 @@ import { CloseIcon, PlusIcon } from '../../components/icons';
 import { photoErrorMessage } from './messages';
 import type { usePhotoDraft } from './use-add-parking';
 import styles from './add-parking.module.css';
+import { MuteNotice } from '../moderation/mute-notice';
+import { useMyModeration } from '../moderation/use-my-moderation';
 
 interface PhotosStepProps {
   draft: ReturnType<typeof usePhotoDraft>;
@@ -13,12 +15,23 @@ interface PhotosStepProps {
 /** Étape 3 : 0 à 3 photos, facultatives (décision 1). Prise de vue directe ou galerie. */
 export function PhotosStep({ draft }: PhotosStepProps) {
   const [ignored, setIgnored] = useState(0);
+  const { activeMute } = useMyModeration();
 
   const onFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
     event.target.value = '';
     setIgnored(draft.add(files));
   };
+
+  if (activeMute) {
+    // Sans photo, le parking peut quand même être ajouté (decisions.md, 2026-11-28).
+    return (
+      <div className={styles.formStep}>
+        <MuteNotice mute={activeMute} />
+        <p className={styles.stepIntro}>Vous pouvez ajouter le parking sans photo.</p>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.formStep}>

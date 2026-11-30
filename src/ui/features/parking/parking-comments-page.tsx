@@ -13,6 +13,8 @@ import { ProblemReportSheet } from './problem-report-sheet';
 import { useParkingComments, usePostComment } from './use-parking-comments';
 import { useParkingDetails } from './use-parking-details';
 import styles from './comments.module.css';
+import { MuteNotice } from '../moderation/mute-notice';
+import { useMyModeration } from '../moderation/use-my-moderation';
 
 export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
   const details = useParkingDetails(parkingId);
@@ -75,6 +77,18 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
 }
 
 function CommentComposer({ parkingId }: { parkingId: ParkingId }) {
+  const { activeMute } = useMyModeration();
+  if (activeMute) {
+    return (
+      <div className={styles.composer}>
+        <MuteNotice mute={activeMute} />
+      </div>
+    );
+  }
+  return <CommentForm parkingId={parkingId} />;
+}
+
+function CommentForm({ parkingId }: { parkingId: ParkingId }) {
   const [content, setContent] = useState('');
   const post = usePostComment(parkingId);
   const showToast = useToast();

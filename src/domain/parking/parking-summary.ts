@@ -19,6 +19,8 @@ export interface ParkingSummaryProps {
   readonly availability: Availability;
   readonly score: ParkingScore;
   readonly createdAt: Date;
+  /** Marqué « à vérifier » par l'équipe : pastille dans la liste. */
+  readonly toVerify?: boolean;
 }
 
 /** Forme sérialisable, stockée dans le cache TanStack Query (et sa persistance hors ligne). */
@@ -33,6 +35,7 @@ export interface ParkingSummarySnapshot {
   readonly upvotes: number;
   readonly downvotes: number;
   readonly createdAt: string;
+  readonly toVerify?: boolean;
 }
 
 /** Un parking tel qu'il apparaît dans une recherche à proximité (carte, liste). */
@@ -54,6 +57,7 @@ export class ParkingSummary {
       availability: Availability.fromSnapshot(snapshot.availability),
       score: ParkingScore.of(snapshot.upvotes, snapshot.downvotes),
       createdAt: new Date(snapshot.createdAt),
+      toVerify: snapshot.toVerify ?? false,
     });
   }
 
@@ -75,6 +79,11 @@ export class ParkingSummary {
 
   get distanceMeters(): number {
     return this.props.distanceMeters;
+  }
+
+  /** Marqué « à vérifier » : il reste dans la liste, avec une pastille. */
+  isToVerify(): boolean {
+    return this.props.toVerify ?? false;
   }
 
   get coverPhoto(): string | null {
@@ -127,6 +136,7 @@ export class ParkingSummary {
       upvotes: props.score.upvotes,
       downvotes: props.score.downvotes,
       createdAt: props.createdAt.toISOString(),
+      toVerify: props.toVerify ?? false,
     };
   }
 }

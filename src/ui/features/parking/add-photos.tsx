@@ -9,6 +9,7 @@ import { photoErrorMessage } from '../add-parking/messages';
 import { parkingErrorMessage } from './messages';
 import { useAddParkingPhotos } from './use-parking-photos';
 import styles from './parking-details-page.module.css';
+import { useMyModeration } from '../moderation/use-my-moderation';
 
 const uploadErrorMessage = (error: Error): string =>
   error instanceof ParkingPhotosFullError
@@ -26,8 +27,17 @@ export function AddPhotos({ parking }: { parking: ParkingDetails }) {
   const toast = useToast();
   const [preparing, setPreparing] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const { activeMute } = useMyModeration();
 
   if (parking.remainingPhotoSlots === 0) return null;
+  if (activeMute) {
+    // Une parole coupée couvre aussi les photos ; le détail (motif, recours) est dans le profil.
+    return (
+      <p className={styles.photoMuted}>
+        Ajout de photos impossible : votre parole est coupée (détails dans votre profil).
+      </p>
+    );
+  }
   const busy = preparing || upload.isPending;
 
   const onFiles = async (event: ChangeEvent<HTMLInputElement>) => {

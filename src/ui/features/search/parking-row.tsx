@@ -4,6 +4,7 @@ import { AvailabilityBadge } from '../../components/availability-badge';
 import { CheckBadgeIcon, ChevronRightIcon, ParkingIcon, ThumbUpIcon } from '../../components/icons';
 import { formatDistance } from '../../format/format-distance';
 import styles from './search.module.css';
+import { ToVerifyPill } from '../moderation/moderation-labels';
 
 interface ParkingRowProps {
   parking: ParkingSummary;
@@ -35,6 +36,7 @@ export function ParkingRow({ parking, now }: ParkingRowProps) {
           <span>à {formatDistance(parking.distanceMeters)}</span>
           <span aria-hidden="true">·</span>
           <span>{parking.totalSpots} places</span>
+          {parking.isToVerify() && <ToVerifyPill />}
           {parking.isVerified() && (
             <span className={styles.rowVerified}>
               <CheckBadgeIcon width={14} height={14} />

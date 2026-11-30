@@ -6,6 +6,7 @@ import {
 import { SpotCount, type InvalidReportError } from '../availability/spot-count';
 import { Comment, type CommentSnapshot } from '../comment/comment';
 import { Coordinates, type CoordinatesSnapshot } from '../geo/coordinates';
+import type { ParkingVerification } from '../moderation/moderation';
 import type { Result } from '../shared/result';
 import { Author, type AuthorSnapshot } from '../user/author';
 import { ParkingVotes, type ParkingVotesSnapshot } from '../vote/parking-votes';
@@ -28,6 +29,8 @@ export interface ParkingDetailsProps {
   readonly votes: ParkingVotes;
   readonly recentComments: readonly Comment[];
   readonly createdAt: Date;
+  /** Marqué « à vérifier » par l'équipe (bandeau pour tous) ; absent : non. */
+  readonly verification?: ParkingVerification | null;
 }
 
 export interface ParkingDetailsSnapshot {
@@ -41,6 +44,7 @@ export interface ParkingDetailsSnapshot {
   readonly votes: ParkingVotesSnapshot;
   readonly recentComments: readonly CommentSnapshot[];
   readonly createdAt: string;
+  readonly verification?: ParkingVerification | null;
 }
 
 /** Un parking vu en détail : photos, auteur, votes de l'utilisateur, derniers commentaires. */
@@ -63,6 +67,7 @@ export class ParkingDetails {
       votes: ParkingVotes.fromSnapshot(snapshot.votes),
       recentComments: snapshot.recentComments.map((comment) => Comment.fromSnapshot(comment)),
       createdAt: new Date(snapshot.createdAt),
+      verification: snapshot.verification ?? null,
     });
   }
 
@@ -84,7 +89,9 @@ export class ParkingDetails {
 
   /** Places libres pour de nouvelles photos (3 au plus par parking). */
   get remainingPhotoSlots(): number {
-    return Math.max(0, PARKING_MAX_PHOTOS - this.props.photos.length);
+    // Seules les photos visibles comptent, comme côté API : l'auteur reçoit aussi sa photo masquée.
+    const visible = this.props.photos.filter((photo) => !photo.moderation).length;
+    return Math.max(0, PARKING_MAX_PHOTOS - visible);
   }
 
   get coordinates(): Coordinates {
@@ -105,6 +112,11 @@ export class ParkingDetails {
 
   get recentComments(): readonly Comment[] {
     return this.props.recentComments;
+  }
+
+  /** « À vérifier » : le parking reste affiché, avec le motif et la note pour tous. */
+  get verification(): ParkingVerification | null {
+    return this.props.verification ?? null;
   }
 
   isVerified(): boolean {
@@ -151,6 +163,7 @@ export class ParkingDetails {
       votes: props.votes.toSnapshot(),
       recentComments: props.recentComments.map((comment) => comment.toSnapshot()),
       createdAt: props.createdAt.toISOString(),
+      verification: props.verification ?? null,
     };
   }
 }

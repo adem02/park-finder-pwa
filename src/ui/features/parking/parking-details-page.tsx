@@ -34,6 +34,7 @@ import { VoteButtons } from './vote-buttons';
 import commentStyles from './comments.module.css';
 import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
+import { VerificationBanner } from '../moderation/moderation-labels';
 
 export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const { getDirections } = useUseCases();
@@ -147,6 +148,8 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
             {parking.addedBy.username}
           </p>
         </header>
+
+        {parking.verification && <VerificationBanner verification={parking.verification} />}
 
         <section className={styles.card} aria-labelledby="availability-title">
           <h2 id="availability-title" className={styles.cardTitle}>

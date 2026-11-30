@@ -313,3 +313,19 @@
   color: var(--color-danger);
   font: var(--text-caption);
 }
+
+/* Sa propre photo masquée : bandeau en bas de la photo. */
+.photoHidden {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--text-caption);
+  color: #fff;
+  background: rgb(0 0 0 / 0.65);
+}
+
+.photoMuted {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}

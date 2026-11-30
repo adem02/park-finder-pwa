@@ -8,6 +8,7 @@ import { formatPoints, formatRank } from '../../format/format-rank';
 import { useCountUp } from '../../hooks/use-count-up';
 import { useLogout } from '../auth/use-session';
 import { nearbyErrorMessage } from '../search/messages';
+import { ModerationPanelSection } from '../moderation/moderation-panel';
 import { DeleteAccount } from './delete-account';
 import { useMyProfile } from './use-profile';
 import styles from './profile.module.css';
@@ -66,6 +67,8 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
 
   return (
     <>
+      <ModerationPanelSection panel={profile.moderation} />
+
       <section className={styles.card} aria-labelledby="level-title">
         <div className={styles.levelHeader}>
           <h2 id="level-title" className={styles.cardTitle}>

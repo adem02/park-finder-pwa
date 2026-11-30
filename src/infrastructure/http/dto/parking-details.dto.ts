@@ -3,7 +3,9 @@ import {
   authorDtoSchema,
   availabilityDtoSchema,
   commentDtoSchema,
+  contentModerationDtoSchema,
   coordinatesDtoSchema,
+  moderationReasonDtoSchema,
 } from './shared.dto';
 
 /** Format de GET /parkings/:id (GetParkingDetailsOutputDTO côté API). */
@@ -13,7 +15,16 @@ export const parkingDetailsDtoSchema = z.object({
   totalSpots: z.number().int().nonnegative(),
   photos: z.array(z.string()),
   /** Mêmes photos avec leur id et leur auteur (absent des API antérieures au registre des photos). */
-  photoItems: z.array(z.object({ id: z.string(), url: z.string(), isMine: z.boolean() })).optional(),
+  photoItems: z
+    .array(
+      z.object({
+        id: z.string(),
+        url: z.string(),
+        isMine: z.boolean(),
+        moderation: contentModerationDtoSchema.nullish(),
+      }),
+    )
+    .optional(),
   coordinates: coordinatesDtoSchema,
   addedBy: authorDtoSchema,
   availability: availabilityDtoSchema,
@@ -25,6 +36,10 @@ export const parkingDetailsDtoSchema = z.object({
   recentComments: z.array(commentDtoSchema),
   createdAt: z.string(),
   updatedAt: z.string().nullish(),
+  /** « À vérifier » (absent des API antérieures à la modération). */
+  verification: z
+    .object({ reason: moderationReasonDtoSchema, note: z.string().nullable(), since: z.string() })
+    .nullish(),
 });
 
 export type ParkingDetailsDto = z.infer<typeof parkingDetailsDtoSchema>;

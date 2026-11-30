@@ -1,3 +1,9 @@
+import {
+  ModerationPanel,
+  TeamAccess,
+  type ModerationPanelSnapshot,
+  type TeamAccessSnapshot,
+} from '../moderation/moderation';
 import { CurrentUser, type CurrentUserSnapshot } from './current-user';
 
 export interface LevelSnapshot {
@@ -42,6 +48,12 @@ export interface UserProfileSnapshot {
   readonly badges: readonly BadgeSnapshot[];
   readonly monthlyRank: MonthlyRankSnapshot | null;
   readonly recentParkings: readonly ContributionSnapshot[];
+  /** Rôle et permissions (affichage seulement : l'API revérifie). Absent : utilisateur. */
+  readonly access?: TeamAccessSnapshot;
+  /** Équipe : contenus en attente qu'on peut traiter. Null pour les autres. */
+  readonly pendingReports?: number | null;
+  /** L'encart « Modération » : sanctions et décisions sur ses contenus. */
+  readonly moderation?: ModerationPanelSnapshot;
 }
 
 /** Profil de l'utilisateur connecté (US6) : progression, contributions, badges, rang du mois. */
@@ -81,6 +93,22 @@ export class UserProfile {
 
   get recentParkings(): readonly ContributionSnapshot[] {
     return this.snapshot.recentParkings;
+  }
+
+  get access(): TeamAccess {
+    return this.snapshot.access
+      ? TeamAccess.fromSnapshot(this.snapshot.access)
+      : TeamAccess.plainUser();
+  }
+
+  get pendingReports(): number | null {
+    return this.snapshot.pendingReports ?? null;
+  }
+
+  get moderation(): ModerationPanel {
+    return this.snapshot.moderation
+      ? ModerationPanel.fromSnapshot(this.snapshot.moderation)
+      : ModerationPanel.empty();
   }
 
   /** Nouveau venu : aucune contribution encore. */
