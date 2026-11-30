@@ -17,6 +17,7 @@ import { validateRedirectSearch } from '../features/auth/redirect-search';
 import { RegisterPage } from '../features/auth/register-page';
 import { PrivacyPage } from '../features/legal/privacy-page';
 import { MapPage } from '../features/map/map-page';
+import { ModerationPage } from '../features/moderation/moderation-page';
 import { OnboardingProgress } from '../features/onboarding/onboarding-progress';
 import { WelcomePage } from '../features/onboarding/welcome-page';
 import { ParkingCommentsPage } from '../features/parking/parking-comments-page';
@@ -189,6 +190,13 @@ const parkingCommentsRoute = createRoute({
   },
 });
 
+/** File des signalements et sanctions en cours (admin et super-admin ; l'API revérifie). */
+const moderationRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/moderation',
+  component: ModerationPage,
+});
+
 export const routeTree = rootRoute.addChildren([
   privacyRoute,
   guestRoute.addChildren([welcomeRoute, loginRoute, registerRoute, oauthCallbackRoute]),
@@ -198,6 +206,7 @@ export const routeTree = rootRoute.addChildren([
     leaderboardRoute,
     parkingRoute,
     parkingCommentsRoute,
+    moderationRoute,
   ]),
 ]);
 

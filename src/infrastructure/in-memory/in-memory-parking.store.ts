@@ -4,6 +4,11 @@ import type {
   ParkingVerification,
   TeamAccessSnapshot,
 } from '@domain/moderation/moderation';
+import type {
+  PendingReportView,
+  SanctionHistoryItem,
+  TeamDecision,
+} from '@domain/moderation/team';
 import type { Availability } from '@domain/availability/availability';
 import type { Comment } from '@domain/comment/comment';
 import type { Coordinates } from '@domain/geo/coordinates';
@@ -37,6 +42,12 @@ export interface DemoParkingRecord {
   readonly verification?: ParkingVerification | null;
   /** Photos masquées par l'équipe (par URL, l'id d'une photo en démo). */
   readonly photoModeration?: Readonly<Record<string, ContentModeration>>;
+  /**
+   * Vue de l'équipe, par cible (`parking`, `comment:<id>`, `photo:<url>`) : signalements en attente
+   * et décision prise (qui, avec quel rang).
+   */
+  readonly pendingReports?: Readonly<Record<string, readonly PendingReportView[]>>;
+  readonly teamDecisions?: Readonly<Record<string, TeamDecision>>;
 }
 
 /** État partagé des gateways en mémoire (démo, tests). Seule pièce mutable de l'app. */
@@ -47,6 +58,8 @@ export class InMemoryParkingStore {
   /** Rôle de DEMO_USER et encart « Modération » de son profil (réglables pour les tests). */
   private access: TeamAccessSnapshot = { role: 'user', permissions: [] };
   private moderationPanel: ModerationPanelSnapshot = { sanctions: [], decisions: [] };
+  /** Sanctions de démo, par personne (la plus récente d'abord). */
+  private readonly sanctionsByUser = new Map<string, SanctionHistoryItem[]>();
 
   constructor(records: readonly DemoParkingRecord[]) {
     for (const record of records) this.records.set(record.id, record);
@@ -110,6 +123,30 @@ export class InMemoryParkingStore {
 
   setModeration(panel: ModerationPanelSnapshot): void {
     this.moderationPanel = panel;
+  }
+
+  /** Signalements en attente, tous contenus confondus (compteur du bouton « Modération »). */
+  pendingReportCount(): number {
+    return this.all().reduce(
+      (total, record) =>
+        total +
+        Object.values(record.pendingReports ?? {}).reduce((sum, list) => sum + list.length, 0),
+      0,
+    );
+  }
+
+  sanctionsOf(userId: string): SanctionHistoryItem[] {
+    return this.sanctionsByUser.get(userId) ?? [];
+  }
+
+  allSanctions(): { userId: string; sanction: SanctionHistoryItem }[] {
+    return [...this.sanctionsByUser.entries()].flatMap(([userId, list]) =>
+      list.map((sanction) => ({ userId, sanction })),
+    );
+  }
+
+  setSanctionsOf(userId: string, sanctions: SanctionHistoryItem[]): void {
+    this.sanctionsByUser.set(userId, sanctions);
   }
 
   update(id: ParkingId, changes: Partial<Omit<DemoParkingRecord, 'id'>>): void {

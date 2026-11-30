@@ -52,6 +52,18 @@ import { ContainerProvider } from '@ui/app/container-context';
 import { ToastProvider } from '@ui/components/toast';
 import { FakePhotoProcessor } from './fake-photo-processor';
 import { ERLON, NOW } from './parking.builder';
+import {
+  GetParkingModeration,
+  ListReportQueue,
+  DismissReports,
+  ModerateContent,
+  UndoModeration,
+  SanctionPerson,
+  LiftSanction,
+  GetUserSanctions,
+  ListActiveMutes,
+} from '@application/moderation/team-moderation.use-cases';
+import { InMemoryModerationGateway } from '@infrastructure/in-memory/in-memory-moderation.gateway';
 
 /** Container de test : vrais use cases, gateways en mémoire, heure figée. */
 export function createTestContainer(
@@ -66,6 +78,7 @@ export function createTestContainer(
   const parkings = new InMemoryParkingGateway(store, clock);
   const comments = new InMemoryCommentGateway(store, clock);
   const problemReports = new InMemoryProblemReportGateway(store);
+  const moderation = new InMemoryModerationGateway(store, clock);
 
   const container: AppContainer = {
     clock,
@@ -92,6 +105,15 @@ export function createTestContainer(
       listParkingComments: new ListParkingComments(comments),
       postComment: new PostComment(comments),
       reportProblem: new ReportProblem(problemReports),
+      getParkingModeration: new GetParkingModeration(moderation),
+      listReportQueue: new ListReportQueue(moderation),
+      dismissReports: new DismissReports(moderation),
+      moderateContent: new ModerateContent(moderation),
+      undoModeration: new UndoModeration(moderation),
+      sanctionPerson: new SanctionPerson(moderation),
+      liftSanction: new LiftSanction(moderation),
+      getUserSanctions: new GetUserSanctions(moderation),
+      listActiveMutes: new ListActiveMutes(moderation),
       getDirections: new GetDirections(new UniversalDirections('Linux')),
       locateUser: new LocateUser(FakeGeolocation.at(ERLON)),
     },

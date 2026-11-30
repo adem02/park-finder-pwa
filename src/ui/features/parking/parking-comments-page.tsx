@@ -15,6 +15,7 @@ import { useParkingDetails } from './use-parking-details';
 import styles from './comments.module.css';
 import { MuteNotice } from '../moderation/mute-notice';
 import { useMyModeration } from '../moderation/use-my-moderation';
+import { useTeamView } from '../moderation/use-team-view';
 
 export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
   const details = useParkingDetails(parkingId);
@@ -23,6 +24,7 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
   const session = useSession();
   const [problemTarget, setProblemTarget] = useState<ProblemReportTarget | null>(null);
   const me = session.data?.id;
+  const team = useTeamView(parkingId);
 
   return (
     <main className={styles.page}>
@@ -50,6 +52,7 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
                 key={comment.id}
                 comment={comment}
                 now={now}
+                team={team.viewOf({ kind: 'comment', id: comment.id })}
                 onReport={
                   me !== undefined && me !== comment.author.id
                     ? () => setProblemTarget({ kind: 'comment', parkingId, commentId: comment.id })
@@ -72,6 +75,7 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
 
       <CommentComposer parkingId={parkingId} />
       <ProblemReportSheet target={problemTarget} onClose={() => setProblemTarget(null)} />
+      {team.sheet}
     </main>
   );
 }

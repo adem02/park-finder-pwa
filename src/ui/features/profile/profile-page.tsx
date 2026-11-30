@@ -3,7 +3,7 @@ import type { CurrentUser } from '@domain/user/current-user';
 import type { UserProfile } from '@domain/user/user-profile';
 import { Avatar } from '../../components/avatar';
 import { Button } from '../../components/button';
-import { ChevronRightIcon, TrophyIcon } from '../../components/icons';
+import { ChevronRightIcon, ShieldIcon, TrophyIcon } from '../../components/icons';
 import { formatPoints, formatRank } from '../../format/format-rank';
 import { useCountUp } from '../../hooks/use-count-up';
 import { useLogout } from '../auth/use-session';
@@ -67,6 +67,20 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
 
   return (
     <>
+      {profile.access.hasModerationView() && (
+        <Link to="/moderation" className={`${styles.card} ${styles.rankCard}`}>
+          <ShieldIcon className={styles.teamIcon} width={28} height={28} />
+          <span className={styles.rankText}>
+            <strong>Modération</strong>
+            <span className={styles.caption}>
+              {profile.pendingReports
+                ? `${profile.pendingReports} signalement${profile.pendingReports > 1 ? 's' : ''} en attente`
+                : 'Aucun signalement en attente'}
+            </span>
+          </span>
+          <ChevronRightIcon width={18} height={18} />
+        </Link>
+      )}
       <ModerationPanelSection panel={profile.moderation} />
 
       <section className={styles.card} aria-labelledby="level-title">

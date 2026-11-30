@@ -27,4 +27,17 @@ export const Endpoints = {
     photoProblemReports: (id: string, photoId: string) =>
       `/parkings/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}/problem-reports`,
   },
+  moderation: {
+    parking: (id: string) => `/moderation/parkings/${encodeURIComponent(id)}`,
+    reports: '/moderation/reports',
+    dismissals: '/moderation/reports/dismissals',
+    hiddenComment: (id: string) => `/moderation/comments/${encodeURIComponent(id)}/hidden`,
+    hiddenPhoto: (id: string) => `/moderation/photos/${encodeURIComponent(id)}/hidden`,
+    parkingToVerify: (id: string) => `/moderation/parkings/${encodeURIComponent(id)}/to-verify`,
+    warnings: (userId: string) => `/moderation/users/${encodeURIComponent(userId)}/warnings`,
+    mutes: (userId: string) => `/moderation/users/${encodeURIComponent(userId)}/mutes`,
+    userSanctions: (userId: string) => `/moderation/users/${encodeURIComponent(userId)}/sanctions`,
+    liftSanction: (id: string) => `/moderation/sanctions/${encodeURIComponent(id)}/lifted`,
+    activeMutes: '/moderation/sanctions',
+  },
 } as const;

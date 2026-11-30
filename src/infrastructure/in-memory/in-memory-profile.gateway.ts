@@ -62,7 +62,8 @@ export class InMemoryProfileGateway implements ProfileGateway {
               votesCount: record.upvotes + record.downvotes,
             })),
           access: this.store.teamAccess,
-          pendingReports: this.store.teamAccess.role === 'user' ? null : 0,
+          pendingReports:
+            this.store.teamAccess.role === 'user' ? null : this.store.pendingReportCount(),
           moderation: this.store.moderation,
         }),
       ),

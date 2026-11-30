@@ -1,0 +1,106 @@
+.menu,
+.form {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.meta {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.label {
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.textarea {
+  min-height: 64px;
+  padding: 10px var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: var(--text-body);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  resize: vertical;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font: var(--text-caption);
+}
+
+.reported {
+  display: inline-flex;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-full);
+  font: var(--text-badge);
+  color: var(--color-danger);
+  background: rgb(239 68 68 / 0.1);
+}
+
+.reports {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-caption);
+}
+
+.reporter {
+  color: var(--color-text-secondary);
+}
+
+.decision {
+  margin: 0;
+  font: var(--text-caption);
+  color: #b45309;
+}
+
+.durations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.durations legend {
+  width: 100%;
+  margin-bottom: var(--space-xs);
+}
+
+.duration {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font: var(--text-caption);
+}
+
+.duration[data-disabled] {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.history ul {
+  margin: 0;
+  padding-left: var(--space-md);
+  font: var(--text-caption);
+}
+
+/* Bouton « Modérer » discret sur un contenu de la fiche. */
+.teamButton {
+  color: var(--color-text-secondary);
+}

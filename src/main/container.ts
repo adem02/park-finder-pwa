@@ -55,6 +55,20 @@ import {
 import { SystemClock } from '@infrastructure/time/system-clock';
 import type { AppContainer } from '@ui/app/app-container';
 import type { Env } from './env';
+import {
+  GetParkingModeration,
+  ListReportQueue,
+  DismissReports,
+  ModerateContent,
+  UndoModeration,
+  SanctionPerson,
+  LiftSanction,
+  GetUserSanctions,
+  ListActiveMutes,
+} from '@application/moderation/team-moderation.use-cases';
+import type { ModerationGateway } from '@application/ports/moderation.gateway';
+import { HttpModerationGateway } from '@infrastructure/http/http-moderation.gateway';
+import { InMemoryModerationGateway } from '@infrastructure/in-memory/in-memory-moderation.gateway';
 
 interface Gateways {
   readonly auth: AuthGateway;
@@ -64,6 +78,7 @@ interface Gateways {
   readonly votes: VoteGateway;
   readonly comments: CommentGateway;
   readonly problemReports: ProblemReportGateway;
+  readonly moderation: ModerationGateway;
   readonly geolocation: GeolocationPort;
 }
 
@@ -86,6 +101,7 @@ export function createContainer(env: Env): AppContainer {
       votes: new HttpVoteGateway(http),
       comments: new HttpCommentGateway(http),
       problemReports: new HttpProblemReportGateway(http),
+      moderation: new HttpModerationGateway(http),
       geolocation: new BrowserGeolocation(),
     };
   } else {
@@ -98,6 +114,7 @@ export function createContainer(env: Env): AppContainer {
       votes: new InMemoryVoteGateway(store),
       comments: new InMemoryCommentGateway(store, clock),
       problemReports: new InMemoryProblemReportGateway(store),
+      moderation: new InMemoryModerationGateway(store, clock),
       geolocation: FakeGeolocation.at(REIMS_DEMO_POSITION),
     };
   }
@@ -129,6 +146,15 @@ export function createContainer(env: Env): AppContainer {
       listParkingComments: new ListParkingComments(gateways.comments),
       postComment: new PostComment(gateways.comments),
       reportProblem: new ReportProblem(gateways.problemReports),
+      getParkingModeration: new GetParkingModeration(gateways.moderation),
+      listReportQueue: new ListReportQueue(gateways.moderation),
+      dismissReports: new DismissReports(gateways.moderation),
+      moderateContent: new ModerateContent(gateways.moderation),
+      undoModeration: new UndoModeration(gateways.moderation),
+      sanctionPerson: new SanctionPerson(gateways.moderation),
+      liftSanction: new LiftSanction(gateways.moderation),
+      getUserSanctions: new GetUserSanctions(gateways.moderation),
+      listActiveMutes: new ListActiveMutes(gateways.moderation),
       getDirections: new GetDirections(new UniversalDirections()),
       locateUser: new LocateUser(gateways.geolocation),
     },
