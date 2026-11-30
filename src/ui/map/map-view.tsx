@@ -78,6 +78,14 @@ export function MapView({
       },
     });
 
+    // Crédits repliés par défaut, derrière le bouton (i). En mode compact, MapLibre crée la pastille
+    // pendant le constructeur et l'ouvre aussitôt (classe `maplibregl-compact-show`), puis ne la
+    // replie qu'au premier glissement. On la replie tout de suite, comme il le fait au glissement :
+    // il ne la rouvre plus ensuite (il ne l'ouvre que si elle n'est pas encore « compacte »).
+    container
+      .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
+      ?.classList.remove('maplibregl-compact-show');
+
     instance.on('load', () => {
       instance.addSource(PARKINGS_SOURCE_ID, { type: 'geojson', data: readInitialPins() });
       instance.addLayer(parkingPinsLayer);
