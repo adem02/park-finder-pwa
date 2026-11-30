@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { sessionUserDtoSchema } from './auth.dto';
+import { moderationReasonDtoSchema } from './shared.dto';
 
 const rankDtoSchema = z.object({
   rank: z.number().int().positive(),
@@ -27,6 +28,35 @@ export const profileDtoSchema = z.object({
   recentParkings: z.array(
     z.object({ id: z.string(), name: z.string(), score: z.number().int(), votesCount: z.number().int() }),
   ),
+  /** Absents des API antérieures aux rôles et à la modération : la PWA retombe sur « utilisateur ». */
+  role: z.enum(['user', 'moderator', 'admin', 'super_admin']).optional(),
+  permissions: z.array(z.string()).optional(),
+  pendingReports: z.number().int().nonnegative().nullish(),
+  moderation: z
+    .object({
+      sanctions: z.array(
+        z.object({
+          id: z.string(),
+          type: z.enum(['warning', 'mute']),
+          reason: z.string(),
+          startsAt: z.string(),
+          endsAt: z.string().nullable(),
+        }),
+      ),
+      decisions: z.array(
+        z.object({
+          kind: z.enum(['comment', 'photo', 'parking']),
+          parkingId: z.string(),
+          commentId: z.string().nullable(),
+          photoId: z.string().nullable(),
+          state: z.enum(['hidden', 'to_verify']),
+          reason: moderationReasonDtoSchema,
+          note: z.string().nullable(),
+          decidedAt: z.string(),
+        }),
+      ),
+    })
+    .optional(),
 });
 
 /** GET /users/leaderboard (GetLeaderboardOutputDTO). */

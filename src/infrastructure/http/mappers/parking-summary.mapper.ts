@@ -24,6 +24,7 @@ export class ParkingSummaryMapper {
         availability: SharedMapper.toAvailability(dto.availability),
         score: ParkingScore.of(dto.votes.upvotes, dto.votes.downvotes),
         createdAt: new Date(dto.createdAt),
+        toVerify: dto.toVerify ?? false,
       }),
     );
   }

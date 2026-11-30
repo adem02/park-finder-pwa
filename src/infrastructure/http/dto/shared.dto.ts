@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  CONTENT_ITEM_PROBLEM_REASONS,
+  PARKING_PROBLEM_REASONS,
+} from '@domain/report/problem-report';
 
 /** Briques communes aux réponses de park-finder-api. */
 export const coordinatesDtoSchema = z.object({
@@ -18,12 +22,24 @@ export const authorDtoSchema = z.object({
   photoUrl: z.string().nullish(),
 });
 
+/** Un motif de modération. Un motif inconnu (ajouté côté API plus tard) se lit « autre ». */
+export const moderationReasonDtoSchema = z
+  .enum([...PARKING_PROBLEM_REASONS, ...CONTENT_ITEM_PROBLEM_REASONS])
+  .catch('other');
+
+/** Contenu masqué par l'équipe (reçu seulement par son auteur et l'équipe). */
+export const contentModerationDtoSchema = z.object({
+  reason: moderationReasonDtoSchema,
+  note: z.string().nullable(),
+});
+
 export const commentDtoSchema = z.object({
   id: z.string(),
   content: z.string(),
   author: authorDtoSchema,
   createdAt: z.string(),
   updatedAt: z.string().nullish(),
+  moderation: contentModerationDtoSchema.nullish(),
 });
 
 export type AvailabilityDto = z.infer<typeof availabilityDtoSchema>;

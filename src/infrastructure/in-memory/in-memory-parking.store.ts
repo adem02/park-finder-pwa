@@ -1,3 +1,9 @@
+import type {
+  ContentModeration,
+  ModerationPanelSnapshot,
+  ParkingVerification,
+  TeamAccessSnapshot,
+} from '@domain/moderation/moderation';
 import type { Availability } from '@domain/availability/availability';
 import type { Comment } from '@domain/comment/comment';
 import type { Coordinates } from '@domain/geo/coordinates';
@@ -27,6 +33,10 @@ export interface DemoParkingRecord {
   /** Du plus récent au plus ancien. */
   readonly comments: readonly Comment[];
   readonly createdAt: Date;
+  /** Marqué « à vérifier » par l'équipe. */
+  readonly verification?: ParkingVerification | null;
+  /** Photos masquées par l'équipe (par URL, l'id d'une photo en démo). */
+  readonly photoModeration?: Readonly<Record<string, ContentModeration>>;
 }
 
 /** État partagé des gateways en mémoire (démo, tests). Seule pièce mutable de l'app. */
@@ -34,6 +44,9 @@ export class InMemoryParkingStore {
   private readonly records = new Map<ParkingId, DemoParkingRecord>();
   /** Signalements faits par DEMO_USER (pour son profil). */
   private reports = 0;
+  /** Rôle de DEMO_USER et encart « Modération » de son profil (réglables pour les tests). */
+  private access: TeamAccessSnapshot = { role: 'user', permissions: [] };
+  private moderationPanel: ModerationPanelSnapshot = { sanctions: [], decisions: [] };
 
   constructor(records: readonly DemoParkingRecord[]) {
     for (const record of records) this.records.set(record.id, record);
@@ -83,6 +96,22 @@ export class InMemoryParkingStore {
     this.records.delete(id);
   }
 
+  get teamAccess(): TeamAccessSnapshot {
+    return this.access;
+  }
+
+  setTeamAccess(access: TeamAccessSnapshot): void {
+    this.access = access;
+  }
+
+  get moderation(): ModerationPanelSnapshot {
+    return this.moderationPanel;
+  }
+
+  setModeration(panel: ModerationPanelSnapshot): void {
+    this.moderationPanel = panel;
+  }
+
   update(id: ParkingId, changes: Partial<Omit<DemoParkingRecord, 'id'>>): void {
     const record = this.records.get(id);
     if (record) this.records.set(id, { ...record, ...changes });
@@ -99,6 +128,7 @@ export class InMemoryParkingStore {
       availability: record.availability,
       score: ParkingScore.of(record.upvotes, record.downvotes),
       createdAt: record.createdAt,
+      toVerify: Boolean(record.verification),
     });
   }
 
@@ -111,6 +141,7 @@ export class InMemoryParkingStore {
         id: url,
         url,
         isMine: record.myPhotos?.includes(url) ?? false,
+        moderation: record.photoModeration?.[url] ?? null,
       })),
       coordinates: record.coordinates,
       addedBy: record.addedBy,
@@ -118,6 +149,7 @@ export class InMemoryParkingStore {
       votes: ParkingVotes.of(record.upvotes, record.downvotes, record.userVote),
       recentComments: record.comments.slice(0, RECENT_COMMENTS_COUNT),
       createdAt: record.createdAt,
+      verification: record.verification ?? null,
     });
   }
 }

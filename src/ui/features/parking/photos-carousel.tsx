@@ -60,6 +60,11 @@ export function PhotosCarousel({ parkingId, photos, name, onReport }: PhotosCaro
               alt={`${name}, photo ${index + 1} sur ${photos.length}`}
               loading={index === 0 ? 'eager' : 'lazy'}
             />
+            {photo.moderation && (
+              <span className={styles.photoHidden}>
+                Masquée par la modération : votre profil donne le motif
+              </span>
+            )}
             {photo.isMine && (
               <span className={styles.photoAction}>
                 <IconButton label="Retirer ma photo" onClick={() => setToRemove(photo)}>
