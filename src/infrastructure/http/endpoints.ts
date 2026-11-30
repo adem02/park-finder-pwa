@@ -20,5 +20,11 @@ export const Endpoints = {
     report: (id: string) => `/parkings/${encodeURIComponent(id)}/report`,
     vote: (id: string) => `/parkings/${encodeURIComponent(id)}/vote`,
     comments: (id: string) => `/parkings/${encodeURIComponent(id)}/comments`,
+    /** « Signaler un problème » (modération), distinct de `report` (places libres). */
+    problemReports: (id: string) => `/parkings/${encodeURIComponent(id)}/problem-reports`,
+    commentProblemReports: (id: string, commentId: string) =>
+      `/parkings/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}/problem-reports`,
+    photoProblemReports: (id: string, photoId: string) =>
+      `/parkings/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}/problem-reports`,
   },
 } as const;

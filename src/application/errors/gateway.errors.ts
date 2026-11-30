@@ -32,6 +32,18 @@ export class NotFoundError extends GatewayFailure {
   }
 }
 
+export class ForbiddenError extends GatewayFailure {
+  readonly kind = 'Forbidden';
+
+  /** @param code Nom de l'erreur métier renvoyé par l'API (champ `error`). */
+  constructor(
+    readonly details: string,
+    readonly code: string | null = null,
+  ) {
+    super(`Action interdite : ${details}`);
+  }
+}
+
 export class ConflictError extends GatewayFailure {
   readonly kind = 'Conflict';
 
@@ -78,6 +90,7 @@ export type GatewayError =
   | NetworkError
   | UnauthorizedError
   | NotFoundError
+  | ForbiddenError
   | ConflictError
   | BadRequestError
   | ServerError

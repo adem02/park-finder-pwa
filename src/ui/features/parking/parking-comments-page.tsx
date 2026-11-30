@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { COMMENT_MAX_LENGTH } from '@domain/comment/comment-content';
 import type { ParkingId } from '@domain/parking/parking-summary';
+import type { ProblemReportTarget } from '@domain/report/problem-report';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
 import { useToast } from '../../components/toast';
 import { useNow } from '../../hooks/use-now';
+import { useSession } from '../auth/use-session';
 import { CommentItem } from './comment-item';
 import { parkingErrorMessage } from './messages';
+import { ProblemReportSheet } from './problem-report-sheet';
 import { useParkingComments, usePostComment } from './use-parking-comments';
 import { useParkingDetails } from './use-parking-details';
 import styles from './comments.module.css';
@@ -15,6 +18,9 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
   const details = useParkingDetails(parkingId);
   const comments = useParkingComments(parkingId);
   const now = useNow();
+  const session = useSession();
+  const [problemTarget, setProblemTarget] = useState<ProblemReportTarget | null>(null);
+  const me = session.data?.id;
 
   return (
     <main className={styles.page}>
@@ -38,7 +44,16 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
         {comments.data && comments.data.length > 0 && (
           <ul className={styles.list}>
             {comments.data.map((comment) => (
-              <CommentItem key={comment.id} comment={comment} now={now} />
+              <CommentItem
+                key={comment.id}
+                comment={comment}
+                now={now}
+                onReport={
+                  me !== undefined && me !== comment.author.id
+                    ? () => setProblemTarget({ kind: 'comment', parkingId, commentId: comment.id })
+                    : undefined
+                }
+              />
             ))}
           </ul>
         )}
@@ -54,6 +69,7 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
       </div>
 
       <CommentComposer parkingId={parkingId} />
+      <ProblemReportSheet target={problemTarget} onClose={() => setProblemTarget(null)} />
     </main>
   );
 }

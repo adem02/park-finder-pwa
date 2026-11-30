@@ -20,6 +20,7 @@ import type { GetParkingDetails } from '@application/parking/get-parking-details
 import type { Clock } from '@application/ports/clock.port';
 import type { SessionExpiryPort } from '@application/ports/session-expiry.port';
 import type { ToggleVote } from '@application/vote/toggle-vote.use-case';
+import type { ReportProblem } from '@application/report/report-problem.use-case';
 
 /** Ce dont l'UI a besoin. main/ construit un objet conforme et le fournit via le contexte. */
 export interface UseCases {
@@ -41,6 +42,7 @@ export interface UseCases {
   readonly toggleVote: ToggleVote;
   readonly listParkingComments: ListParkingComments;
   readonly postComment: PostComment;
+  readonly reportProblem: ReportProblem;
   readonly getDirections: GetDirections;
   readonly locateUser: LocateUser;
 }

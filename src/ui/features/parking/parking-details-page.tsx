@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { NotFoundError } from '@application/errors/gateway.errors';
 import type { ParkingId } from '@domain/parking/parking-summary';
+import type { ProblemReportTarget } from '@domain/report/problem-report';
 import { useUseCases } from '../../app/container-context';
 import { AvailabilityBadge } from '../../components/availability-badge';
 import { BackButton } from '../../components/back-button';
@@ -24,12 +25,14 @@ import { DeleteParking } from './delete-parking';
 import { DirectionsSheet } from './directions-sheet';
 import { parkingErrorMessage } from './messages';
 import { PhotosCarousel } from './photos-carousel';
+import { ProblemReportSheet } from './problem-report-sheet';
 import { ReportSheet } from './report-sheet';
 import { useParkingDetails } from './use-parking-details';
 import { useReportAvailability } from './use-report-availability';
 import { useToggleVote } from './use-toggle-vote';
 import { VoteButtons } from './vote-buttons';
 import commentStyles from './comments.module.css';
+import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
 
 export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
@@ -42,6 +45,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const report = useReportAvailability();
   const session = useSession();
   const [sheet, setSheet] = useState<'report' | 'directions' | null>(null);
+  const [problemTarget, setProblemTarget] = useState<ProblemReportTarget | null>(null);
 
   const parking = details.data;
   const directions = useMemo(
@@ -84,6 +88,10 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
     );
   }
 
+  // « Signaler un problème » : jamais sur son propre contenu (docs/moderation-domain.md, section 6).
+  const me = session.data?.id;
+  const isOthers = (authorId: string) => me !== undefined && me !== authorId;
+
   const distance =
     location.data?.source === 'device'
       ? location.data.position.distanceTo(parking.coordinates)
@@ -108,7 +116,16 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         <BackButton />
       </div>
 
-      <PhotosCarousel parkingId={parking.id} photos={parking.photos} name={parking.name} />
+      <PhotosCarousel
+        parkingId={parking.id}
+        photos={parking.photos}
+        name={parking.name}
+        onReport={
+          me === undefined
+            ? undefined
+            : (photoId) => setProblemTarget({ kind: 'photo', parkingId: parking.id, photoId })
+        }
+      />
 
       <div className={styles.body}>
         <AddPhotos parking={parking} />
@@ -178,7 +195,21 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
           {parking.recentComments.length > 0 ? (
             <ul className={commentStyles.list}>
               {parking.recentComments.map((comment) => (
-                <CommentItem key={comment.id} comment={comment} now={now} />
+                <CommentItem
+                  key={comment.id}
+                  comment={comment}
+                  now={now}
+                  onReport={
+                    isOthers(comment.author.id)
+                      ? () =>
+                          setProblemTarget({
+                            kind: 'comment',
+                            parkingId: parking.id,
+                            commentId: comment.id,
+                          })
+                      : undefined
+                  }
+                />
               ))}
             </ul>
           ) : (
@@ -188,7 +219,17 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
           )}
         </section>
 
-        {session.data?.id === parking.addedBy.id && <DeleteParking parkingId={parking.id} />}
+        {me === parking.addedBy.id && <DeleteParking parkingId={parking.id} />}
+        {isOthers(parking.addedBy.id) && (
+          <button
+            type="button"
+            className={problemStyles.reportLink}
+            onClick={() => setProblemTarget({ kind: 'parking', parkingId: parking.id })}
+          >
+            <FlagIcon width={14} height={14} />
+            Signaler un problème
+          </button>
+        )}
       </div>
 
       <footer className={styles.footer}>
@@ -209,6 +250,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         onClose={() => setSheet(null)}
         onSubmit={submitReport}
       />
+      <ProblemReportSheet target={problemTarget} onClose={() => setProblemTarget(null)} />
       <DirectionsSheet
         open={sheet === 'directions'}
         links={directions}
