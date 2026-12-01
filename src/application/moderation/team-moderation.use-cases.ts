@@ -10,6 +10,7 @@ import {
   type QueuePage,
   type SanctionHistoryItem,
 } from '@domain/moderation/team';
+import type { ModerationLogFilters, ModerationLogPage } from '@domain/moderation/log';
 import type { ModerationReason } from '@domain/moderation/moderation';
 import type { Result } from '@domain/shared/result';
 import type { GatewayError } from '../errors/gateway.errors';
@@ -23,7 +24,10 @@ import type { ModerationGateway } from '../ports/moderation.gateway';
 export class GetParkingModeration {
   constructor(private readonly moderation: ModerationGateway) {}
 
-  execute(parkingId: string, signal?: AbortSignal): Promise<Result<ParkingModeration, GatewayError>> {
+  execute(
+    parkingId: string,
+    signal?: AbortSignal,
+  ): Promise<Result<ParkingModeration, GatewayError>> {
     return this.moderation.getParking(parkingId, signal);
   }
 }
@@ -103,7 +107,10 @@ export class LiftSanction {
 export class GetUserSanctions {
   constructor(private readonly moderation: ModerationGateway) {}
 
-  execute(userId: string, signal?: AbortSignal): Promise<Result<SanctionHistoryItem[], GatewayError>> {
+  execute(
+    userId: string,
+    signal?: AbortSignal,
+  ): Promise<Result<SanctionHistoryItem[], GatewayError>> {
     return this.moderation.userSanctions(userId, signal);
   }
 }
@@ -113,5 +120,21 @@ export class ListActiveMutes {
 
   execute(signal?: AbortSignal): Promise<Result<ActiveMute[], GatewayError>> {
     return this.moderation.activeMutes(signal);
+  }
+}
+
+export class ListModerationLog {
+  constructor(private readonly moderation: ModerationGateway) {}
+
+  execute(
+    filters: ModerationLogFilters,
+    cursor: string | null,
+    signal?: AbortSignal,
+  ): Promise<Result<ModerationLogPage, GatewayError>> {
+    return this.moderation.listLog(
+      { person: filters.person?.id ?? null, action: filters.action },
+      cursor,
+      signal,
+    );
   }
 }

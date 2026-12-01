@@ -31,6 +31,7 @@ import type {
   LiftSanction,
   GetUserSanctions,
   ListActiveMutes,
+  ListModerationLog,
 } from '@application/moderation/team-moderation.use-cases';
 
 /** Ce dont l'UI a besoin. main/ construit un objet conforme et le fournit via le contexte. */
@@ -63,6 +64,7 @@ export interface UseCases {
   readonly liftSanction: LiftSanction;
   readonly getUserSanctions: GetUserSanctions;
   readonly listActiveMutes: ListActiveMutes;
+  readonly listModerationLog: ListModerationLog;
   readonly getDirections: GetDirections;
   readonly locateUser: LocateUser;
 }

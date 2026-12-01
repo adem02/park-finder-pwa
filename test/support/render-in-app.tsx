@@ -62,6 +62,7 @@ import {
   LiftSanction,
   GetUserSanctions,
   ListActiveMutes,
+  ListModerationLog,
 } from '@application/moderation/team-moderation.use-cases';
 import { InMemoryModerationGateway } from '@infrastructure/in-memory/in-memory-moderation.gateway';
 
@@ -114,6 +115,7 @@ export function createTestContainer(
       liftSanction: new LiftSanction(moderation),
       getUserSanctions: new GetUserSanctions(moderation),
       listActiveMutes: new ListActiveMutes(moderation),
+      listModerationLog: new ListModerationLog(moderation),
       getDirections: new GetDirections(new UniversalDirections('Linux')),
       locateUser: new LocateUser(FakeGeolocation.at(ERLON)),
     },

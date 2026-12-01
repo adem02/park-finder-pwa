@@ -1,3 +1,4 @@
+import type { ModerationLogEntry } from '@domain/moderation/log';
 import type {
   ContentModeration,
   ModerationPanelSnapshot,
@@ -58,6 +59,8 @@ export class InMemoryParkingStore {
   /** Rôle de DEMO_USER et encart « Modération » de son profil (réglables pour les tests). */
   private access: TeamAccessSnapshot = { role: 'user', permissions: [] };
   private moderationPanel: ModerationPanelSnapshot = { sanctions: [], decisions: [] };
+  /** Journal de démo, le plus récent d'abord. */
+  private log: ModerationLogEntry[] = [];
   /** Sanctions de démo, par personne (la plus récente d'abord). */
   private readonly sanctionsByUser = new Map<string, SanctionHistoryItem[]>();
 
@@ -133,6 +136,14 @@ export class InMemoryParkingStore {
         Object.values(record.pendingReports ?? {}).reduce((sum, list) => sum + list.length, 0),
       0,
     );
+  }
+
+  logEntries(): readonly ModerationLogEntry[] {
+    return this.log;
+  }
+
+  appendLog(entry: ModerationLogEntry): void {
+    this.log = [entry, ...this.log];
   }
 
   sanctionsOf(userId: string): SanctionHistoryItem[] {
