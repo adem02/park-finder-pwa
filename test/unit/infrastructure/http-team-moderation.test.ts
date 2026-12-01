@@ -223,4 +223,56 @@ describe('HttpModerationGateway', () => {
       }),
     ]);
   });
+
+  it('lit le journal avec ses filtres : détails à plat, action inconnue lue comme « unknown »', async () => {
+    const { gateway, call } = gatewayWith(
+      jsonResponse({
+        items: [
+          {
+            id: 'log-1',
+            action: 'comment.hidden',
+            actor: { id: 'm1', username: 'modo', role: 'moderator' },
+            target: {
+              type: 'comment',
+              id: 'c1',
+              username: null,
+              parkingId: 'p1',
+              parkingName: 'Parking Erlon',
+            },
+            reason: null,
+            metadata: { reasonCode: 'spam', closedReports: '2' },
+            createdAt: '2026-11-30T10:00:00.000Z',
+          },
+          {
+            id: 'log-2',
+            action: 'user.frozen',
+            actor: { id: 'github:ahmed', username: null, role: 'workflow' },
+            target: {
+              type: 'user',
+              id: 'u1',
+              username: 'troll',
+              parkingId: null,
+              parkingName: null,
+            },
+            reason: null,
+            metadata: null,
+            createdAt: '2026-11-30T09:00:00.000Z',
+          },
+        ],
+        nextCursor: 'next',
+      }),
+    );
+
+    const result = await gateway.listLog({ person: 'u1', action: 'user.muted' }, 'abc');
+
+    expect(call().url).toBe(`${BASE}/moderation/log?person=u1&action=user.muted&cursor=abc`);
+    const page = result.ok ? result.value : null;
+    expect(page?.nextCursor).toBe('next');
+    expect(page?.items[0]).toMatchObject({
+      action: 'comment.hidden',
+      details: { reasonCode: 'spam', closedReports: '2' },
+      target: { parkingName: 'Parking Erlon' },
+    });
+    expect(page?.items[1]).toMatchObject({ action: 'unknown', details: {} });
+  });
 });

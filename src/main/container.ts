@@ -65,6 +65,7 @@ import {
   LiftSanction,
   GetUserSanctions,
   ListActiveMutes,
+  ListModerationLog,
 } from '@application/moderation/team-moderation.use-cases';
 import type { ModerationGateway } from '@application/ports/moderation.gateway';
 import { HttpModerationGateway } from '@infrastructure/http/http-moderation.gateway';
@@ -155,6 +156,7 @@ export function createContainer(env: Env): AppContainer {
       liftSanction: new LiftSanction(gateways.moderation),
       getUserSanctions: new GetUserSanctions(gateways.moderation),
       listActiveMutes: new ListActiveMutes(gateways.moderation),
+      listModerationLog: new ListModerationLog(gateways.moderation),
       getDirections: new GetDirections(new UniversalDirections()),
       locateUser: new LocateUser(gateways.geolocation),
     },

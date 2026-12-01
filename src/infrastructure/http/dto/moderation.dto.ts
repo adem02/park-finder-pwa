@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LOG_ACTIONS, type LogAction } from '@domain/moderation/log';
 import { moderationReasonDtoSchema } from './shared.dto';
 
 /** Formats des routes /moderation de park-finder-api. Ne sortent jamais d'infrastructure/. */
@@ -97,3 +98,34 @@ export const activeMutesDtoSchema = z.array(
 );
 
 export const issuedSanctionDtoSchema = z.object({ id: z.string() });
+
+/** GET /moderation/log */
+export const moderationLogDtoSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      // Une action ajoutée côté API, inconnue de cette version : lue comme « unknown ».
+      action: z
+        .string()
+        .transform((value): LogAction | 'unknown' =>
+          (LOG_ACTIONS as readonly string[]).includes(value) ? (value as LogAction) : 'unknown',
+        ),
+      actor: z.object({
+        id: z.string(),
+        username: z.string().nullable(),
+        role: z.union([roleDtoSchema, z.literal('workflow')]),
+      }),
+      target: z.object({
+        type: z.enum(['user', 'parking', 'comment', 'photo']),
+        id: z.string(),
+        username: z.string().nullable(),
+        parkingId: z.string().nullable(),
+        parkingName: z.string().nullable(),
+      }),
+      reason: z.string().nullable(),
+      metadata: z.record(z.string(), z.string()).nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
+});

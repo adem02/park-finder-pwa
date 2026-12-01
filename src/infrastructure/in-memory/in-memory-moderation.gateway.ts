@@ -6,6 +6,7 @@ import {
 import type { ModerationGateway } from '@application/ports/moderation.gateway';
 import type { Clock } from '@application/ports/clock.port';
 import { Comment } from '@domain/comment/comment';
+import type { LogAction, ModerationLogEntry, ModerationLogPage } from '@domain/moderation/log';
 import type { ContentModeration, TeamRole } from '@domain/moderation/moderation';
 import {
   ParkingModeration,
@@ -29,6 +30,16 @@ import {
 
 const RANK: Record<TeamRole, number> = { user: 0, moderator: 1, admin: 2, super_admin: 3 };
 const HOURS: Record<string, number | null> = { '24h': 24, '7d': 168, '30d': 720, indefinite: null };
+const APPLIED: Record<ModeratedTarget['kind'], LogAction> = {
+  comment: 'comment.hidden',
+  photo: 'photo.hidden',
+  parking: 'parking.flagged',
+};
+const UNDONE: Record<ModeratedTarget['kind'], LogAction> = {
+  comment: 'comment.restored',
+  photo: 'photo.restored',
+  parking: 'parking.unflagged',
+};
 
 /**
  * Reproduit les routes /moderation pour la démo et les tests : DEMO_USER a le rôle réglé dans le
@@ -133,6 +144,15 @@ export class InMemoryModerationGateway implements ModerationGateway {
   dismissReports(reportIds: readonly string[]): Promise<Result<void, GatewayError>> {
     for (const record of this.store.all()) {
       if (!record.pendingReports) continue;
+      for (const [key, reports] of Object.entries(record.pendingReports)) {
+        const count = reports.filter((report) => reportIds.includes(report.id)).length;
+        if (count === 0) continue;
+        const [kind, id] =
+          key === 'parking' ? ['parking', record.id] : (key.split(/:(.*)/s) as [string, string]);
+        this.recordLog('reports.dismissed', this.contentTarget(record, kind, id), null, {
+          count: String(count),
+        });
+      }
       const pendingReports = Object.fromEntries(
         Object.entries(record.pendingReports).map(([key, reports]) => [
           key,
@@ -162,6 +182,15 @@ export class InMemoryModerationGateway implements ModerationGateway {
       decidedBy: { id: DEMO_USER.id, username: DEMO_USER.username, role: this.role },
     };
     const moderation = { reason: draft.reason, note: draft.note };
+    this.recordLog(
+      APPLIED[target.kind],
+      this.contentTarget(record, target.kind, target.id),
+      draft.note,
+      {
+        reasonCode: draft.reason,
+        closedReports: String(record.pendingReports?.[key]?.length ?? 0),
+      },
+    );
     this.store.update(record.id, {
       teamDecisions: { ...record.teamDecisions, [key]: decision },
       pendingReports: { ...record.pendingReports, [key]: [] },
@@ -183,6 +212,12 @@ export class InMemoryModerationGateway implements ModerationGateway {
     const without = <T>(map: Readonly<Record<string, T>> | undefined, removed: string) =>
       Object.fromEntries(Object.entries(map ?? {}).filter(([entry]) => entry !== removed));
     const teamDecisions = without(record.teamDecisions, key);
+    this.recordLog(
+      UNDONE[target.kind],
+      this.contentTarget(record, target.kind, target.id),
+      null,
+      {},
+    );
     const photoModeration = without(record.photoModeration, target.id);
     this.store.update(record.id, {
       teamDecisions,
@@ -216,12 +251,21 @@ export class InMemoryModerationGateway implements ModerationGateway {
       lifted: null,
     };
     this.store.setSanctionsOf(userId, [sanction, ...existing]);
+    this.recordLog(
+      draft.type === 'mute' ? 'user.muted' : 'user.warned',
+      this.personTarget(userId),
+      draft.reason,
+      { sanctionId: sanction.id, endsAt: sanction.endsAt ?? 'none' },
+    );
     return Promise.resolve(ok({ id: sanction.id }));
   }
 
   liftSanction(sanctionId: string): Promise<Result<void, GatewayError>> {
     const found = this.store.allSanctions().find(({ sanction }) => sanction.id === sanctionId);
     if (!found) return Promise.resolve(err(new NotFoundError()));
+    this.recordLog('sanction.lifted', this.personTarget(found.userId), null, {
+      sanctionId: sanctionId,
+    });
     this.store.setSanctionsOf(
       found.userId,
       this.store
@@ -259,6 +303,65 @@ export class InMemoryModerationGateway implements ModerationGateway {
           })),
       ),
     );
+  }
+
+  /** Même portée que l'API : le modérateur lit ses entrées, l'admin et le super-admin tout. */
+  listLog(filters: {
+    person: string | null;
+    action: LogAction | null;
+  }): Promise<Result<ModerationLogPage, GatewayError>> {
+    const items = this.store
+      .logEntries()
+      .filter((entry) => this.role !== 'moderator' || entry.actor.id === DEMO_USER.id)
+      .filter(
+        (entry) =>
+          filters.person === null ||
+          entry.actor.id === filters.person ||
+          (entry.target.type === 'user' && entry.target.id === filters.person),
+      )
+      .filter((entry) => filters.action === null || entry.action === filters.action);
+    return Promise.resolve(ok({ items, nextCursor: null }));
+  }
+
+  private recordLog(
+    action: LogAction,
+    target: ModerationLogEntry['target'],
+    reason: string | null,
+    details: Record<string, string>,
+  ): void {
+    this.store.appendLog({
+      id: `log-${(this.sequence += 1)}`,
+      action,
+      actor: { id: DEMO_USER.id, username: DEMO_USER.username, role: this.role },
+      target,
+      reason,
+      details,
+      createdAt: this.clock.now().toISOString(),
+    });
+  }
+
+  private contentTarget(
+    record: DemoParkingRecord,
+    kind: string,
+    id: string,
+  ): ModerationLogEntry['target'] {
+    return {
+      type: kind as ModeratedTarget['kind'],
+      id,
+      username: null,
+      parkingId: record.id,
+      parkingName: record.name,
+    };
+  }
+
+  private personTarget(userId: string): ModerationLogEntry['target'] {
+    return {
+      type: 'user',
+      id: userId,
+      username: this.usernameOf(userId),
+      parkingId: null,
+      parkingName: null,
+    };
   }
 
   private inForce(sanction: SanctionHistoryItem, now: Date): boolean {

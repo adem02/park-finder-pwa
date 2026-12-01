@@ -9,10 +9,12 @@ import {
   type SanctionDraft,
   type SanctionHistoryItem,
 } from '@domain/moderation/team';
+import type { LogAction, ModerationLogPage } from '@domain/moderation/log';
 import { err, ok, type Result } from '@domain/shared/result';
 import type { z } from 'zod';
 import {
   activeMutesDtoSchema,
+  moderationLogDtoSchema,
   issuedSanctionDtoSchema,
   parkingModerationDtoSchema,
   reportQueueDtoSchema,
@@ -127,5 +129,31 @@ export class HttpModerationGateway implements ModerationGateway {
     const response = await this.http.getJson(Endpoints.moderation.activeMutes, { signal });
     if (!response.ok) return response;
     return parse(activeMutesDtoSchema, response.value);
+  }
+
+  async listLog(
+    filters: { person: string | null; action: LogAction | null },
+    cursor: string | null,
+    signal?: AbortSignal,
+  ): Promise<Result<ModerationLogPage, GatewayError>> {
+    const response = await this.http.getJson(Endpoints.moderation.log, {
+      query: {
+        person: filters.person ?? undefined,
+        action: filters.action ?? undefined,
+        cursor: cursor ?? undefined,
+      },
+      signal,
+    });
+    if (!response.ok) return response;
+    const dto = parse(moderationLogDtoSchema, response.value);
+    return dto.ok
+      ? ok({
+          items: dto.value.items.map(({ metadata, ...entry }) => ({
+            ...entry,
+            details: metadata ?? {},
+          })),
+          nextCursor: dto.value.nextCursor,
+        })
+      : dto;
   }
 }

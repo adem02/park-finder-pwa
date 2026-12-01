@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ModerationLogFilters } from '@domain/moderation/log';
 import type { ModerationReason } from '@domain/moderation/moderation';
 import {
   ParkingModeration,
@@ -43,6 +44,19 @@ export function useActiveMutes(enabled = true) {
   return useQuery({
     queryKey: moderationKeys.mutes(),
     queryFn: ({ signal }) => unwrap(listActiveMutes.execute(signal)),
+    enabled,
+  });
+}
+
+/** Le journal, par pages ; les filtres font partie de la clé (un cache par filtre). */
+export function useModerationLog(filters: ModerationLogFilters, enabled = true) {
+  const { listModerationLog } = useUseCases();
+  return useInfiniteQuery({
+    queryKey: moderationKeys.log(filters.person?.id ?? null, filters.action),
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(listModerationLog.execute(filters, pageParam, signal)),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
     enabled,
   });
 }

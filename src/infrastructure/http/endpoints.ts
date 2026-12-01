@@ -39,5 +39,6 @@ export const Endpoints = {
     userSanctions: (userId: string) => `/moderation/users/${encodeURIComponent(userId)}/sanctions`,
     liftSanction: (id: string) => `/moderation/sanctions/${encodeURIComponent(id)}/lifted`,
     activeMutes: '/moderation/sanctions',
+    log: '/moderation/log',
   },
 } as const;

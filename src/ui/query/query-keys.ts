@@ -29,4 +29,6 @@ export const moderationKeys = {
   queue: () => [...moderationKeys.all, 'queue'] as const,
   mutes: () => [...moderationKeys.all, 'mutes'] as const,
   userSanctions: (userId: string) => [...moderationKeys.all, 'sanctions', userId] as const,
+  log: (person: string | null, action: string | null) =>
+    [...moderationKeys.all, 'log', person, action] as const,
 };

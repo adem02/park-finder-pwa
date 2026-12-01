@@ -7,6 +7,7 @@ import type {
   SanctionDraft,
   SanctionHistoryItem,
 } from '@domain/moderation/team';
+import type { LogAction, ModerationLogPage } from '@domain/moderation/log';
 import type { Result } from '@domain/shared/result';
 import type { GatewayError } from '../errors/gateway.errors';
 
@@ -24,4 +25,10 @@ export interface ModerationGateway {
   liftSanction(sanctionId: string): Promise<Result<void, GatewayError>>;
   userSanctions(userId: string, signal?: AbortSignal): Promise<Result<SanctionHistoryItem[], GatewayError>>;
   activeMutes(signal?: AbortSignal): Promise<Result<ActiveMute[], GatewayError>>;
+  /** Le journal, du plus récent au plus ancien ; `person` : un identifiant de compte. */
+  listLog(
+    filters: { person: string | null; action: LogAction | null },
+    cursor: string | null,
+    signal?: AbortSignal,
+  ): Promise<Result<ModerationLogPage, GatewayError>>;
 }
