@@ -1,9 +1,11 @@
 import { PARKING_SPOTS_MAX, PARKING_SPOTS_MIN } from '@domain/parking/new-parking';
+import type { ParkingKind } from '@domain/parking/parking-kind';
 import { Stepper } from '../../components/stepper';
 import { TextField } from '../../components/text-field';
 import styles from './add-parking.module.css';
 
 interface DetailsStepProps {
+  kind: ParkingKind;
   name: string;
   totalSpots: number;
   nameError: string | null;
@@ -14,6 +16,7 @@ interface DetailsStepProps {
 
 /** Étape 2 : nom (3 à 100 caractères) et nombre total de places (1 à 1000). */
 export function DetailsStep({
+  kind,
   name,
   totalSpots,
   nameError,
@@ -24,8 +27,8 @@ export function DetailsStep({
   return (
     <div className={styles.formStep}>
       <TextField
-        label="Nom du parking"
-        placeholder="Ex. Parking de la médiathèque"
+        label={kind === 'street' ? 'Nom de la rue' : 'Nom du parking'}
+        placeholder={kind === 'street' ? 'Ex. Rue de Vesle' : 'Ex. Parking de la médiathèque'}
         autoComplete="off"
         maxLength={120}
         value={name}
@@ -35,7 +38,7 @@ export function DetailsStep({
       />
       <div className={styles.spots}>
         <Stepper
-          label="Nombre total de places"
+          label={kind === 'street' ? 'Nombre de places' : 'Nombre total de places'}
           value={totalSpots}
           min={PARKING_SPOTS_MIN}
           max={PARKING_SPOTS_MAX}

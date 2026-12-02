@@ -25,6 +25,7 @@ export class ParkingSummaryMapper {
         score: ParkingScore.of(dto.votes.upvotes, dto.votes.downvotes),
         createdAt: new Date(dto.createdAt),
         toVerify: dto.toVerify ?? false,
+        kind: dto.kind,
       }),
     );
   }

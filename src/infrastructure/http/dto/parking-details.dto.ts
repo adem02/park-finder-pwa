@@ -6,6 +6,7 @@ import {
   contentModerationDtoSchema,
   coordinatesDtoSchema,
   moderationReasonDtoSchema,
+  parkingKindDtoSchema,
 } from './shared.dto';
 
 /** Format de GET /parkings/:id (GetParkingDetailsOutputDTO côté API). */
@@ -13,6 +14,7 @@ export const parkingDetailsDtoSchema = z.object({
   id: z.string(),
   name: z.string(),
   totalSpots: z.number().int().nonnegative(),
+  kind: parkingKindDtoSchema,
   photos: z.array(z.string()),
   /** Mêmes photos avec leur id et leur auteur (absent des API antérieures au registre des photos). */
   photoItems: z

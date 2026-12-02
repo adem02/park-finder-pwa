@@ -53,7 +53,9 @@ describe('HttpParkingGateway.findNearby', () => {
     await createGateway(fetchFn).findNearby(query);
 
     const [url, init] = fetchFn.mock.calls[0] ?? [];
-    expect(url).toBe('https://api.parkfinder.test/parkings?lat=49.25&lng=4.03&radius=2000&sort=distance');
+    expect(url).toBe(
+      'https://api.parkfinder.test/parkings?lat=49.25&lng=4.03&radius=2000&sort=distance',
+    );
     expect(init?.method).toBe('GET');
   });
 
@@ -92,7 +94,9 @@ describe('HttpParkingGateway.findNearby', () => {
   });
 
   it('convertit la réponse de l’API en entités du domaine', async () => {
-    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ parkings: [apiParking] }));
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ parkings: [apiParking] }));
 
     const result = await createGateway(fetchFn).findNearby(query);
 
@@ -105,10 +109,29 @@ describe('HttpParkingGateway.findNearby', () => {
     expect(parking?.coverPhoto).toBe('https://res.cloudinary.com/demo/saint-remi.jpg');
   });
 
+  it.each([
+    ['street', 'street'],
+    [undefined, 'parking'],
+    ['underground', 'parking'],
+  ])('lit le type %s comme %s (absent ou inconnu : parking)', async (kind, expected) => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ parkings: [{ ...apiParking, kind }] }));
+
+    const result = await createGateway(fetchFn).findNearby(query);
+
+    expect(result.ok && result.value[0]?.kind).toBe(expected);
+  });
+
   it('traite une dispo absente (null) comme « pas d’info »', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
       jsonResponse({
-        parkings: [{ ...apiParking, availability: { availableSpots: null, reportedAt: null, isRecent: false } }],
+        parkings: [
+          {
+            ...apiParking,
+            availability: { availableSpots: null, reportedAt: null, isRecent: false },
+          },
+        ],
       }),
     );
 
@@ -118,7 +141,9 @@ describe('HttpParkingGateway.findNearby', () => {
   });
 
   it('renvoie UnauthorizedError sur un 401', async () => {
-    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ message: 'Unauthorized' }, 401));
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ message: 'Unauthorized' }, 401));
 
     const result = await createGateway(fetchFn).findNearby(query);
 
@@ -156,6 +181,8 @@ describe('HttpParkingGateway.findNearby', () => {
       return Promise.reject(new DOMException('Aborted', 'AbortError'));
     });
 
-    await expect(createGateway(fetchFn).findNearby(query, controller.signal)).rejects.toThrow('Aborted');
+    await expect(createGateway(fetchFn).findNearby(query, controller.signal)).rejects.toThrow(
+      'Aborted',
+    );
   });
 });

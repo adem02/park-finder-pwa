@@ -1,4 +1,5 @@
 import { NewParking, type InvalidNewParkingError } from '@domain/parking/new-parking';
+import type { ParkingKind } from '@domain/parking/parking-kind';
 import type { ParkingId } from '@domain/parking/parking-summary';
 import { err, type Result } from '@domain/shared/result';
 import { ConflictError, NotFoundError, type GatewayError } from '../errors/gateway.errors';
@@ -16,6 +17,8 @@ export class DuplicateParkingError extends Error {
 
 export interface AddParkingInput {
   readonly name: string;
+  /** Parking ou places en rue ; parking par défaut. */
+  readonly kind?: ParkingKind;
   readonly totalSpots: number;
   readonly latitude: number;
   readonly longitude: number;
@@ -34,7 +37,10 @@ export class AddParking {
     const result = await this.parkings.add(parking.value, input.photos);
     // 409 depuis la correction de l'API ; la 404 des versions précédentes reste comprise
     // le temps que tous les environnements soient à jour.
-    if (!result.ok && (result.error instanceof ConflictError || result.error instanceof NotFoundError)) {
+    if (
+      !result.ok &&
+      (result.error instanceof ConflictError || result.error instanceof NotFoundError)
+    ) {
       return err(new DuplicateParkingError());
     }
     return result;

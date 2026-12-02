@@ -1,8 +1,11 @@
+import type { ParkingKind } from '@domain/parking/parking-kind';
 import type { ParkingId, ParkingSummary } from '@domain/parking/parking-summary';
 import type { PinState } from '@domain/parking/pin-state';
 
 export type ParkingPinProperties = {
   id: ParkingId;
+  /** Choisit la forme de l'icône (carré « P » ou rond voiture). */
+  kind: ParkingKind;
   pinState: PinState;
   selected: boolean;
 };
@@ -37,6 +40,7 @@ export class ParkingFeaturePresenter {
         },
         properties: {
           id: parking.id,
+          kind: parking.kind,
           pinState: parking.pinState(now),
           selected: parking.id === selectedId,
         },

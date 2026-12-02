@@ -26,7 +26,7 @@ describe('ParkingPreviewCard', () => {
     expect(await screen.findByRole('heading', { name: 'Parking Erlon' })).toBeInTheDocument();
     expect(screen.getByText(/12 places libres/)).toBeInTheDocument();
     expect(screen.getByText(/il y a 4 min/)).toBeInTheDocument();
-    expect(screen.getByText('30 places au total · à 340 m')).toBeInTheDocument();
+    expect(screen.getByText('Parking · 30 places · à 340 m')).toBeInTheDocument();
   });
 
   it('affiche « Complet » pour un parking signalé plein', async () => {

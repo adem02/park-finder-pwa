@@ -5,6 +5,7 @@ import {
 } from '../availability/availability';
 import { Coordinates, type CoordinatesSnapshot } from '../geo/coordinates';
 import { ParkingScore } from '../vote/parking-score';
+import { DEFAULT_PARKING_KIND, type ParkingKind } from './parking-kind';
 import type { PinState } from './pin-state';
 
 export type ParkingId = string;
@@ -21,6 +22,8 @@ export interface ParkingSummaryProps {
   readonly createdAt: Date;
   /** Marqué « à vérifier » par l'équipe : pastille dans la liste. */
   readonly toVerify?: boolean;
+  /** Parking ou places en rue ; absent : parking. */
+  readonly kind?: ParkingKind;
 }
 
 /** Forme sérialisable, stockée dans le cache TanStack Query (et sa persistance hors ligne). */
@@ -36,6 +39,7 @@ export interface ParkingSummarySnapshot {
   readonly downvotes: number;
   readonly createdAt: string;
   readonly toVerify?: boolean;
+  readonly kind?: ParkingKind;
 }
 
 /** Un parking tel qu'il apparaît dans une recherche à proximité (carte, liste). */
@@ -58,6 +62,7 @@ export class ParkingSummary {
       score: ParkingScore.of(snapshot.upvotes, snapshot.downvotes),
       createdAt: new Date(snapshot.createdAt),
       toVerify: snapshot.toVerify ?? false,
+      kind: snapshot.kind ?? DEFAULT_PARKING_KIND,
     });
   }
 
@@ -71,6 +76,10 @@ export class ParkingSummary {
 
   get totalSpots(): number {
     return this.props.totalSpots;
+  }
+
+  get kind(): ParkingKind {
+    return this.props.kind ?? DEFAULT_PARKING_KIND;
   }
 
   get coordinates(): Coordinates {
@@ -137,6 +146,7 @@ export class ParkingSummary {
       downvotes: props.score.downvotes,
       createdAt: props.createdAt.toISOString(),
       toVerify: props.toVerify ?? false,
+      kind: props.kind ?? DEFAULT_PARKING_KIND,
     };
   }
 }

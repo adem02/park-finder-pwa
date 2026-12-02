@@ -4,6 +4,7 @@ import { Availability } from '@domain/availability/availability';
 import { ParkingScore } from '@domain/vote/parking-score';
 import { SpotCount } from '@domain/availability/spot-count';
 import { NotFoundError } from '@application/errors/gateway.errors';
+import { NewParking } from '@domain/parking/new-parking';
 import { InMemoryParkingGateway } from '@infrastructure/in-memory/in-memory-parking.gateway';
 import { InMemoryParkingStore } from '@infrastructure/in-memory/in-memory-parking.store';
 import {
@@ -11,14 +12,21 @@ import {
   createReimsDemoStore,
 } from '@infrastructure/in-memory/reims-demo-parkings';
 import { FixedClock } from '@infrastructure/time/system-clock';
-import { NOW, aComment, aParking, aRecord, filtersWith, minutesAgo } from '../../support/parking.builder';
+import {
+  NOW,
+  aComment,
+  aParking,
+  aRecord,
+  filtersWith,
+  minutesAgo,
+} from '../../support/parking.builder';
 
 const clock = new FixedClock(NOW);
 const gatewayWith = (parkings: Parameters<typeof InMemoryParkingStore.fromSummaries>[0]) =>
   new InMemoryParkingGateway(InMemoryParkingStore.fromSummaries(parkings), clock);
 
-const at = (latitude: number, longitude: number) => Coordinates.fromSnapshot({ latitude, longitude });
-
+const at = (latitude: number, longitude: number) =>
+  Coordinates.fromSnapshot({ latitude, longitude });
 
 describe('InMemoryParkingGateway', () => {
   const center = at(49.25, 4.03);
@@ -29,7 +37,10 @@ describe('InMemoryParkingGateway', () => {
   it('ne garde que les parkings dans le rayon, du plus proche au plus loin', async () => {
     const gateway = gatewayWith([far, middle, near]);
 
-    const result = await gateway.findNearby({ center, filters: filtersWith({ radiusMeters: 500 }) });
+    const result = await gateway.findNearby({
+      center,
+      filters: filtersWith({ radiusMeters: 500 }),
+    });
 
     expect(result.ok && result.value.map((p) => p.id)).toEqual(['near', 'middle']);
   });
@@ -37,7 +48,10 @@ describe('InMemoryParkingGateway', () => {
   it('calcule la distance depuis le centre de recherche', async () => {
     const gateway = gatewayWith([near]);
 
-    const result = await gateway.findNearby({ center, filters: filtersWith({ radiusMeters: 500 }) });
+    const result = await gateway.findNearby({
+      center,
+      filters: filtersWith({ radiusMeters: 500 }),
+    });
 
     expect(result.ok && Math.round(result.value[0]?.distanceMeters ?? 0)).toBe(56);
   });
@@ -47,7 +61,10 @@ describe('InMemoryParkingGateway', () => {
       aParking({ id: `p-${index}`, coordinates: at(49.25 + index * 0.0001, 4.03) }),
     );
 
-    const result = await gatewayWith(many).findNearby({ center, filters: filtersWith({ radiusMeters: 500 }) });
+    const result = await gatewayWith(many).findNearby({
+      center,
+      filters: filtersWith({ radiusMeters: 500 }),
+    });
 
     expect(result.ok && result.value).toHaveLength(10);
   });
@@ -72,7 +89,12 @@ describe('InMemoryParkingGateway', () => {
 
     const result = await gateway.findNearby({
       center,
-      filters: filtersWith({ radiusMeters: 500, minSpots: 5, availableOnly: true, sort: 'popularity' }),
+      filters: filtersWith({
+        radiusMeters: 500,
+        minSpots: 5,
+        availableOnly: true,
+        sort: 'popularity',
+      }),
     });
 
     expect(result.ok && result.value.map((p) => p.id)).toEqual(['popular', 'free']);
@@ -81,7 +103,10 @@ describe('InMemoryParkingGateway', () => {
   it('trouve des parkings de démo autour du centre de Reims', async () => {
     const gateway = new InMemoryParkingGateway(createReimsDemoStore(NOW), clock);
 
-    const result = await gateway.findNearby({ center: REIMS_DEMO_POSITION, filters: filtersWith() });
+    const result = await gateway.findNearby({
+      center: REIMS_DEMO_POSITION,
+      filters: filtersWith(),
+    });
 
     expect(result.ok && result.value.length).toBeGreaterThan(0);
   });
@@ -103,7 +128,9 @@ describe('InMemoryParkingGateway', () => {
   });
 
   it('enregistre un signalement à l’heure de l’horloge', async () => {
-    const store = new InMemoryParkingStore([aRecord({ id: 'p1', availability: Availability.none() })]);
+    const store = new InMemoryParkingStore([
+      aRecord({ id: 'p1', availability: Availability.none() }),
+    ]);
     const gateway = new InMemoryParkingGateway(store, clock);
     const spots = SpotCount.create(0, 30);
     if (!spots.ok) throw spots.error;
@@ -111,5 +138,47 @@ describe('InMemoryParkingGateway', () => {
     await gateway.reportAvailability('p1', spots.value);
 
     expect(store.find('p1')?.availability.pinState(NOW)).toBe('full');
+  });
+});
+
+describe('InMemoryParkingGateway.add : doublons selon le type, comme l’API', () => {
+  // ~0,000009° de latitude ≈ 1 m.
+  const existing = aRecord({ id: 'rue', kind: 'street', coordinates: at(49.25, 4.03) });
+  const metersNorth = (meters: number) => ({
+    latitude: 49.25 + meters * 0.000009,
+    longitude: 4.03,
+  });
+  const draft = (kind: 'parking' | 'street', meters: number) => {
+    const result = NewParking.create({
+      name: 'Rue de Vesle',
+      totalSpots: 6,
+      kind,
+      ...metersNorth(meters),
+      photoCount: 0,
+    });
+    if (!result.ok) throw result.error;
+    return result.value;
+  };
+
+  it.each([
+    ['des places en rue à 20 m', 'street', 20, true],
+    ['des places en rue à 10 m', 'street', 10, false],
+    ['un parking à 20 m', 'parking', 20, false],
+    ['un parking à 60 m', 'parking', 60, true],
+  ] as const)('%s : accepté = %s', async (_label, kind, meters, accepted) => {
+    const gateway = new InMemoryParkingGateway(new InMemoryParkingStore([existing]), clock);
+
+    const result = await gateway.add(draft(kind, meters), []);
+
+    expect(result.ok).toBe(accepted);
+  });
+
+  it('garde le type du lieu ajouté', async () => {
+    const store = new InMemoryParkingStore([]);
+    const gateway = new InMemoryParkingGateway(store, clock);
+
+    const result = await gateway.add(draft('street', 0), []);
+
+    expect(result.ok && store.find(result.value)?.kind).toBe('street');
   });
 });

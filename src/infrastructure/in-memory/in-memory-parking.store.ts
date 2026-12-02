@@ -20,6 +20,7 @@ import { ParkingSummary, type ParkingId } from '@domain/parking/parking-summary'
 import { Author } from '@domain/user/author';
 import { ParkingScore } from '@domain/vote/parking-score';
 import { ParkingVotes, type VoteType } from '@domain/vote/parking-votes';
+import type { ParkingKind } from '@domain/parking/parking-kind';
 
 /** L'utilisateur de la démo : auteur des votes, signalements et commentaires faits dans l'app. */
 export const DEMO_USER = Author.fromSnapshot({ id: 'demo-user', username: 'Vous', photoUrl: null });
@@ -38,6 +39,8 @@ export interface DemoParkingRecord {
   readonly id: ParkingId;
   readonly name: string;
   readonly totalSpots: number;
+  /** Parking ou places en rue ; absent : parking. */
+  readonly kind?: ParkingKind;
   readonly photos: readonly string[];
   /** Photos postées par DEMO_USER (retirables) ; les autres viennent de la communauté. */
   readonly myPhotos?: readonly string[];
@@ -211,6 +214,7 @@ export class InMemoryParkingStore {
       score: ParkingScore.of(record.upvotes, record.downvotes),
       createdAt: record.createdAt,
       toVerify: Boolean(record.verification),
+      kind: record.kind ?? 'parking',
     });
   }
 
@@ -232,6 +236,7 @@ export class InMemoryParkingStore {
       recentComments: record.comments.slice(0, RECENT_COMMENTS_COUNT),
       createdAt: record.createdAt,
       verification: record.verification ?? null,
+      kind: record.kind ?? 'parking',
     });
   }
 }

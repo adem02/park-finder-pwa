@@ -3,12 +3,22 @@ import {
   CONTENT_ITEM_PROBLEM_REASONS,
   PARKING_PROBLEM_REASONS,
 } from '@domain/report/problem-report';
+import type { ParkingKind } from '@domain/parking/parking-kind';
 
 /** Briques communes aux réponses de park-finder-api. */
 export const coordinatesDtoSchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
 });
+
+/**
+ * Parking ou places en rue. Absent (API plus ancienne) ou inconnu (type ajouté plus tard) : parking,
+ * plutôt que de faire échouer toute la réponse.
+ */
+export const parkingKindDtoSchema = z
+  .string()
+  .optional()
+  .transform((kind): ParkingKind => (kind === 'street' ? 'street' : 'parking'));
 
 export const availabilityDtoSchema = z.object({
   availableSpots: z.number().int().nonnegative().nullable(),

@@ -1,6 +1,7 @@
 import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { CoordinatesSnapshot } from '@domain/geo/coordinates';
+import { DEFAULT_PARKING_KIND, type ParkingKind } from '@domain/parking/parking-kind';
 import {
   InvalidNewParkingError,
   nameProblem,
@@ -41,12 +42,13 @@ export function AddParkingPage() {
 
   const [step, setStep] = useState<Step>(1);
   const [center, setCenter] = useState<CoordinatesSnapshot | null>(null);
+  const [kind, setKind] = useState<ParkingKind>(DEFAULT_PARKING_KIND);
   const [name, setName] = useState('');
   const [totalSpots, setTotalSpots] = useState(10);
   const [showDetailErrors, setShowDetailErrors] = useState(false);
 
   const position = center ?? location.data?.position.toSnapshot() ?? null;
-  const { neighbours, duplicate } = useDuplicateCheck(position);
+  const { neighbours, duplicate } = useDuplicateCheck(position, kind);
   const photos = usePhotoDraft();
   const add = useAddParking();
 
@@ -84,6 +86,7 @@ export function AddParkingPage() {
     add.mutate(
       {
         name,
+        kind,
         totalSpots,
         latitude: position.latitude,
         longitude: position.longitude,
@@ -119,7 +122,7 @@ export function AddParkingPage() {
           <ArrowLeftIcon />
         </IconButton>
         <div className={styles.headerTitles}>
-          <h1 className={styles.title}>Ajouter un parking</h1>
+          <h1 className={styles.title}>Ajouter un lieu gratuit</h1>
           <p className={styles.stepLabel}>
             Étape {step} sur 3 · {STEP_TITLES[step]}
           </p>
@@ -140,6 +143,8 @@ export function AddParkingPage() {
         {step === 1 && (
           <LocationStep
             initialCenter={position}
+            kind={kind}
+            onKindChange={setKind}
             neighbours={neighbours}
             duplicate={duplicate}
             onCenterChange={setCenter}
@@ -147,6 +152,7 @@ export function AddParkingPage() {
         )}
         {step === 2 && (
           <DetailsStep
+            kind={kind}
             name={name}
             totalSpots={totalSpots}
             nameError={nameError}
@@ -180,7 +186,11 @@ export function AddParkingPage() {
             loading={add.isPending}
             disabled={!isOnline || photos.isProcessing}
           >
-            {photos.isProcessing ? 'Préparation des photos…' : 'Ajouter le parking'}
+            {photos.isProcessing
+              ? 'Préparation des photos…'
+              : kind === 'street'
+                ? 'Ajouter les places'
+                : 'Ajouter le parking'}
           </Button>
         )}
       </footer>

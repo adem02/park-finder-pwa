@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AddParkingSuccess } from '@ui/features/add-parking/add-parking-success';
+import { DetailsStep } from '@ui/features/add-parking/details-step';
 import { PhotosStep } from '@ui/features/add-parking/photos-step';
 import { usePhotoDraft } from '@ui/features/add-parking/use-add-parking';
 import { createTestContainer, renderInApp } from '../../support/render-in-app';
@@ -62,6 +63,33 @@ describe('Succès de l’ajout', () => {
 
     expect(await screen.findByRole('heading', { name: 'Parking ajouté !' })).toBeInTheDocument();
     expect(screen.getByText('+20 points')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voir le parking' })).toHaveAttribute('href', '/parking/p-new');
+    expect(screen.getByRole('link', { name: 'Voir le parking' })).toHaveAttribute(
+      'href',
+      '/parking/p-new',
+    );
+  });
+});
+
+describe('Étape informations', () => {
+  it.each([
+    ['parking', 'Nom du parking', 'Nombre total de places'],
+    ['street', 'Nom de la rue', 'Nombre de places'],
+  ] as const)('pour « %s », les libellés suivent le type', async (kind, nameLabel, spotsLabel) => {
+    const { container } = createTestContainer([]);
+    renderInApp(
+      <DetailsStep
+        kind={kind}
+        name=""
+        totalSpots={6}
+        nameError={null}
+        spotsError={null}
+        onNameChange={() => undefined}
+        onTotalSpotsChange={() => undefined}
+      />,
+      container,
+    );
+
+    expect(await screen.findByLabelText(nameLabel)).toBeInTheDocument();
+    expect(screen.getByText(spotsLabel)).toBeInTheDocument();
   });
 });
