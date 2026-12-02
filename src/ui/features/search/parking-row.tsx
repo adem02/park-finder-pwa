@@ -5,6 +5,7 @@ import { CheckBadgeIcon, ChevronRightIcon, ParkingIcon, ThumbUpIcon } from '../.
 import { formatDistance } from '../../format/format-distance';
 import styles from './search.module.css';
 import { ToVerifyPill } from '../moderation/moderation-labels';
+import { PARKING_KIND_LABELS } from '../parking/parking-kind-labels';
 
 interface ParkingRowProps {
   parking: ParkingSummary;
@@ -33,6 +34,8 @@ export function ParkingRow({ parking, now }: ParkingRowProps) {
           now={now}
         />
         <span className={styles.rowMeta}>
+          <span>{PARKING_KIND_LABELS[parking.kind]}</span>
+          <span aria-hidden="true">·</span>
           <span>à {formatDistance(parking.distanceMeters)}</span>
           <span aria-hidden="true">·</span>
           <span>{parking.totalSpots} places</span>

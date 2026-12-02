@@ -24,7 +24,9 @@ import {
   PARKING_PINS_LAYER_ID,
   PARKINGS_SOURCE_ID,
   parkingPinsLayer,
+  parkingSelectionLayer,
 } from './map-style';
+import { registerPinIcons } from './pin-icons';
 import type { ParkingPinCollection } from './parking-feature.presenter';
 import styles from './map-view.module.css';
 
@@ -88,6 +90,8 @@ export function MapView({
 
     instance.on('load', () => {
       instance.addSource(PARKINGS_SOURCE_ID, { type: 'geojson', data: readInitialPins() });
+      registerPinIcons(instance);
+      instance.addLayer(parkingSelectionLayer);
       instance.addLayer(parkingPinsLayer);
       setMap(instance);
     });

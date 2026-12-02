@@ -13,6 +13,8 @@ interface DemoParkingSeed {
   readonly id: string;
   readonly name: string;
   readonly totalSpots: number;
+  /** `street` pour les places en bord de rue (OSM street_side) ; parking sinon. */
+  readonly kind?: string;
   readonly latitude: number;
   readonly longitude: number;
 }
@@ -76,6 +78,7 @@ export const createReimsDemoStore = (now: Date): InMemoryParkingStore =>
         id: parking.id,
         name: parking.name,
         totalSpots: parking.totalSpots,
+        kind: parking.kind === 'street' ? 'street' : 'parking',
         photos: [],
         coordinates: Coordinates.fromSnapshot(parking),
         addedBy: pick(DEMO_CONTRIBUTORS, index),

@@ -27,7 +27,12 @@ export const profileDtoSchema = z.object({
   ),
   rank: rankDtoSchema.nullable(),
   recentParkings: z.array(
-    z.object({ id: z.string(), name: z.string(), score: z.number().int(), votesCount: z.number().int() }),
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      score: z.number().int(),
+      votesCount: z.number().int(),
+    }),
   ),
   /** Absents des API antérieures aux rôles et à la modération : la PWA retombe sur « utilisateur ». */
   role: z.enum(['user', 'moderator', 'admin', 'super_admin']).optional(),

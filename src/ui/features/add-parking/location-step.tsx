@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { Suspense, useMemo, useRef } from 'react';
 import type { CoordinatesSnapshot } from '@domain/geo/coordinates';
+import type { ParkingKind } from '@domain/parking/parking-kind';
 import type { ParkingSummary } from '@domain/parking/parking-summary';
+import { ChoiceChips } from '../../components/choice-chips';
 import { IconButton } from '../../components/icon-button';
 import { LocateIcon, ParkingIcon } from '../../components/icons';
 import { formatDistance } from '../../format/format-distance';
@@ -15,14 +17,23 @@ import styles from './add-parking.module.css';
 
 interface LocationStepProps {
   initialCenter: CoordinatesSnapshot;
+  kind: ParkingKind;
+  onKindChange: (kind: ParkingKind) => void;
   neighbours: readonly ParkingSummary[];
   duplicate: ReturnType<typeof useDuplicateCheck>['duplicate'];
   onCenterChange: (center: CoordinatesSnapshot) => void;
 }
 
+const KIND_OPTIONS = [
+  { value: 'parking', label: 'Un parking' },
+  { value: 'street', label: 'Des places en rue' },
+] as const;
+
 /** Étape 1 : on déplace la carte pour placer le repère central sur l'entrée du parking. Pas d'adresse (décision 5). */
 export function LocationStep({
   initialCenter,
+  kind,
+  onKindChange,
   neighbours,
   duplicate,
   onCenterChange,
@@ -44,6 +55,14 @@ export function LocationStep({
 
   return (
     <div className={styles.locationStep}>
+      <div className={styles.kindChoice}>
+        <ChoiceChips
+          legend="Que signalez-vous ?"
+          options={KIND_OPTIONS}
+          value={kind}
+          onChange={onKindChange}
+        />
+      </div>
       <div className={styles.mapArea}>
         <Suspense fallback={<div className={styles.mapPlaceholder} aria-hidden="true" />}>
           <LazyMapView
@@ -82,7 +101,9 @@ export function LocationStep({
         </p>
       ) : (
         <p className={styles.notice}>
-          Déplacez la carte pour placer le repère sur l’entrée du parking.
+          {kind === 'street'
+            ? 'Déplacez la carte pour placer le repère au milieu des places.'
+            : 'Déplacez la carte pour placer le repère sur l’entrée du parking.'}
         </p>
       )}
     </div>

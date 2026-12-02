@@ -38,6 +38,7 @@ import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
 import { VerificationBanner } from '../moderation/moderation-labels';
 import { ReportedPill, TeamDecisionNotice } from '../moderation/team-sheets';
+import { PARKING_KIND_LABELS } from './parking-kind-labels';
 import { useTeamView, type TeamContentView } from '../moderation/use-team-view';
 
 export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
@@ -157,6 +158,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
               </span>
             )}
             {distance !== null && <span className={styles.tag}>à {formatDistance(distance)}</span>}
+            <span className={styles.tag}>{PARKING_KIND_LABELS[parking.kind]}</span>
             <span className={styles.tag}>Gratuit</span>
           </div>
           <p className={styles.meta}>

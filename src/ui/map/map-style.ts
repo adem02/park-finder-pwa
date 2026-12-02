@@ -1,5 +1,10 @@
-import type { CircleLayerSpecification } from 'maplibre-gl';
-import { Colors, PIN_COLORS } from '../theme/colors';
+import type {
+  CircleLayerSpecification,
+  ExpressionSpecification,
+  SymbolLayerSpecification,
+} from 'maplibre-gl';
+import { Colors } from '../theme/colors';
+import { PIN_ICON_EXPRESSION } from './pin-icons';
 
 /** Style OpenFreeMap : gratuit, sans clé (attribution OpenStreetMap incluse). */
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
@@ -10,24 +15,34 @@ export const FOCUS_ZOOM = 15;
 export const PARKINGS_SOURCE_ID = 'parkings';
 export const PARKING_PINS_LAYER_ID = 'parking-pins';
 
-export const parkingPinsLayer: CircleLayerSpecification = {
-  id: PARKING_PINS_LAYER_ID,
+/** Halo sous le pin sélectionné (les icônes ne portent pas de contour de sélection). */
+export const PARKING_SELECTION_LAYER_ID = 'parking-selection';
+
+export const parkingSelectionLayer: CircleLayerSpecification = {
+  id: PARKING_SELECTION_LAYER_ID,
   type: 'circle',
   source: PARKINGS_SOURCE_ID,
+  filter: ['==', ['get', 'selected'], true],
   paint: {
-    'circle-color': [
-      'match',
-      ['get', 'pinState'],
-      'recent',
-      PIN_COLORS.recent,
-      'stale',
-      PIN_COLORS.stale,
-      'full',
-      PIN_COLORS.full,
-      PIN_COLORS.unknown,
-    ],
-    'circle-radius': ['case', ['get', 'selected'], 12, 8],
-    'circle-stroke-width': ['case', ['get', 'selected'], 3, 2],
-    'circle-stroke-color': ['case', ['get', 'selected'], Colors.primary, Colors.surface],
+    'circle-radius': 22,
+    'circle-color': Colors.primary,
+    'circle-opacity': 0.25,
+    'circle-stroke-width': 2,
+    'circle-stroke-color': Colors.primary,
+  },
+};
+
+/** Un pin par lieu : la forme selon le type (parking, places en rue), la couleur selon la disponibilité. */
+export const parkingPinsLayer: SymbolLayerSpecification = {
+  id: PARKING_PINS_LAYER_ID,
+  type: 'symbol',
+  source: PARKINGS_SOURCE_ID,
+  layout: {
+    'icon-image': PIN_ICON_EXPRESSION as ExpressionSpecification,
+    'icon-size': ['case', ['get', 'selected'], 1.25, 1],
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+    // Le pin sélectionné passe au-dessus des autres.
+    'symbol-sort-key': ['case', ['get', 'selected'], 1, 0],
   },
 };

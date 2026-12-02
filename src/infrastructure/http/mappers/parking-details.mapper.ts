@@ -28,6 +28,7 @@ export class ParkingDetailsMapper {
         recentComments: dto.recentComments.map((comment) => SharedMapper.toComment(comment)),
         createdAt: new Date(dto.createdAt),
         verification: dto.verification ?? null,
+        kind: dto.kind,
       }),
     );
   }

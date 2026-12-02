@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidNewParkingError, NewParking } from '@domain/parking/new-parking';
 
-const valid = { name: '  Parking du marché ', totalSpots: 40, latitude: 49.25, longitude: 4.03, photoCount: 0 };
+const valid = {
+  name: '  Parking du marché ',
+  totalSpots: 40,
+  latitude: 49.25,
+  longitude: 4.03,
+  photoCount: 0,
+};
 
 const problemsOf = (input: typeof valid) => {
   const result = NewParking.create(input);
-  return !result.ok && result.error instanceof InvalidNewParkingError ? result.error.problems : null;
+  return !result.ok && result.error instanceof InvalidNewParkingError
+    ? result.error.problems
+    : null;
 };
 
 describe('NewParking', () => {
@@ -13,7 +21,18 @@ describe('NewParking', () => {
     const result = NewParking.create(valid);
 
     expect(result.ok && result.value.name).toBe('Parking du marché');
-    expect(result.ok && result.value.coordinates.toSnapshot()).toEqual({ latitude: 49.25, longitude: 4.03 });
+    expect(result.ok && result.value.coordinates.toSnapshot()).toEqual({
+      latitude: 49.25,
+      longitude: 4.03,
+    });
+  });
+
+  it('est un parking par défaut, ou des places en rue si on le choisit', () => {
+    const byDefault = NewParking.create(valid);
+    const street = NewParking.create({ ...valid, kind: 'street' });
+
+    expect(byDefault.ok && byDefault.value.kind).toBe('parking');
+    expect(street.ok && street.value.kind).toBe('street');
   });
 
   it('applique les bornes de l’API', () => {

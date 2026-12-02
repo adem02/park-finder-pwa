@@ -14,6 +14,7 @@ import { PARKING_MAX_PHOTOS } from './new-parking';
 import type { ParkingPhoto } from './parking-photo';
 import type { ParkingId } from './parking-summary';
 import type { PinState } from './pin-state';
+import { DEFAULT_PARKING_KIND, type ParkingKind } from './parking-kind';
 
 /** Nombre de commentaires montrés sur la page détail (docs/decisions.md). */
 export const RECENT_COMMENTS_COUNT = 3;
@@ -31,6 +32,8 @@ export interface ParkingDetailsProps {
   readonly createdAt: Date;
   /** Marqué « à vérifier » par l'équipe (bandeau pour tous) ; absent : non. */
   readonly verification?: ParkingVerification | null;
+  /** Parking ou places en rue ; absent : parking. */
+  readonly kind?: ParkingKind;
 }
 
 export interface ParkingDetailsSnapshot {
@@ -45,6 +48,7 @@ export interface ParkingDetailsSnapshot {
   readonly recentComments: readonly CommentSnapshot[];
   readonly createdAt: string;
   readonly verification?: ParkingVerification | null;
+  readonly kind?: ParkingKind;
 }
 
 /** Un parking vu en détail : photos, auteur, votes de l'utilisateur, derniers commentaires. */
@@ -68,6 +72,7 @@ export class ParkingDetails {
       recentComments: snapshot.recentComments.map((comment) => Comment.fromSnapshot(comment)),
       createdAt: new Date(snapshot.createdAt),
       verification: snapshot.verification ?? null,
+      kind: snapshot.kind ?? DEFAULT_PARKING_KIND,
     });
   }
 
@@ -115,6 +120,10 @@ export class ParkingDetails {
   }
 
   /** « À vérifier » : le parking reste affiché, avec le motif et la note pour tous. */
+  get kind(): ParkingKind {
+    return this.props.kind ?? DEFAULT_PARKING_KIND;
+  }
+
   get verification(): ParkingVerification | null {
     return this.props.verification ?? null;
   }
@@ -164,6 +173,7 @@ export class ParkingDetails {
       recentComments: props.recentComments.map((comment) => comment.toSnapshot()),
       createdAt: props.createdAt.toISOString(),
       verification: props.verification ?? null,
+      kind: props.kind ?? DEFAULT_PARKING_KIND,
     };
   }
 }

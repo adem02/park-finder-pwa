@@ -79,6 +79,7 @@ export class HttpParkingGateway implements ParkingGateway {
     const form = new FormData();
     form.append('name', parking.name);
     form.append('totalSpots', String(parking.totalSpots));
+    form.append('kind', parking.kind);
     form.append('coordinates', JSON.stringify(parking.coordinates.toSnapshot()));
     for (const photo of photos) form.append('photos', photo.blob, photo.fileName);
 
@@ -92,7 +93,10 @@ export class HttpParkingGateway implements ParkingGateway {
     return ok(parsed.data.id);
   }
 
-  async addPhotos(id: ParkingId, photos: readonly PreparedPhoto[]): Promise<Result<void, GatewayError>> {
+  async addPhotos(
+    id: ParkingId,
+    photos: readonly PreparedPhoto[],
+  ): Promise<Result<void, GatewayError>> {
     const form = new FormData();
     for (const photo of photos) form.append('photos', photo.blob, photo.fileName);
     const response = await this.http.postForm(Endpoints.parkings.photos(id), form, {

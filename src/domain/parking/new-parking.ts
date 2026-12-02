@@ -1,4 +1,5 @@
 import { Coordinates } from '../geo/coordinates';
+import { DEFAULT_PARKING_KIND, type ParkingKind } from './parking-kind';
 import { DomainError } from '../shared/domain-error';
 import { err, ok, type Result } from '../shared/result';
 
@@ -10,8 +11,6 @@ export const PARKING_SPOTS_MAX = 1000;
 export const PARKING_MAX_PHOTOS = 3;
 export const PARKING_PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 export const PARKING_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-/** L'API refuse un parking à moins de 50 m d'un parking existant. */
-export const DUPLICATE_PARKING_RADIUS_METERS = 50;
 
 export type NewParkingField = 'name' | 'totalSpots' | 'coordinates' | 'photos';
 export type NewParkingProblem = 'required' | 'too-short' | 'too-long' | 'out-of-range' | 'too-many';
@@ -27,6 +26,8 @@ export class InvalidNewParkingError extends DomainError {
 
 export interface NewParkingInput {
   readonly name: string;
+  /** Parking ou places en rue ; parking par défaut. */
+  readonly kind?: ParkingKind;
   readonly totalSpots: number;
   readonly latitude: number;
   readonly longitude: number;
@@ -52,6 +53,7 @@ export class NewParking {
     readonly name: string,
     readonly totalSpots: number,
     readonly coordinates: Coordinates,
+    readonly kind: ParkingKind,
   ) {}
 
   static create(input: NewParkingInput): Result<NewParking, InvalidNewParkingError> {
@@ -70,6 +72,13 @@ export class NewParking {
     if (Object.keys(problems).length > 0 || !coordinates.ok) {
       return err(new InvalidNewParkingError(problems));
     }
-    return ok(new NewParking(input.name.trim(), input.totalSpots, coordinates.value));
+    return ok(
+      new NewParking(
+        input.name.trim(),
+        input.totalSpots,
+        coordinates.value,
+        input.kind ?? DEFAULT_PARKING_KIND,
+      ),
+    );
   }
 }

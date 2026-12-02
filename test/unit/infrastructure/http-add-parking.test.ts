@@ -40,6 +40,7 @@ describe('HttpParkingGateway.add', () => {
     const form = init?.body as FormData;
     expect(form.get('name')).toBe('Parking de la gare');
     expect(form.get('totalSpots')).toBe('25');
+    expect(form.get('kind')).toBe('parking');
     expect(JSON.parse(form.get('coordinates') as string)).toEqual({ latitude: 49.2627, longitude: 4.0287 });
     expect((form.getAll('photos')[0] as File).name).toBe('entree.jpg');
   });

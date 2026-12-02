@@ -19,7 +19,7 @@ describe('ParkingFeaturePresenter', () => {
           type: 'Feature',
           id: 'p1',
           geometry: { type: 'Point', coordinates: [4.0287, 49.2577] },
-          properties: { id: 'p1', pinState: 'recent', selected: false },
+          properties: { id: 'p1', kind: 'parking', pinState: 'recent', selected: false },
         },
       ],
     });
