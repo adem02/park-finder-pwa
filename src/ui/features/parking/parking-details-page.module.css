@@ -331,3 +331,13 @@
 .teamBar > :last-child {
   margin-left: auto;
 }
+
+/* Conditions d'un lieu partiellement gratuit, sous les badges. */
+.freeConditions {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  font: var(--text-caption);
+  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+}

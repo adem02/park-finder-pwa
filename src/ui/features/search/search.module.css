@@ -291,3 +291,12 @@
   gap: var(--space-sm);
   margin-top: var(--space-sm);
 }
+
+/* Lieu partiellement gratuit : une pastille, le détail est sur la fiche. */
+.rowPartial {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-full);
+  font: var(--text-badge);
+  color: #b45309;
+  background: color-mix(in srgb, var(--color-warning) 15%, var(--color-surface));
+}

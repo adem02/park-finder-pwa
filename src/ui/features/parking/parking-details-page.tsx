@@ -38,6 +38,7 @@ import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
 import { VerificationBanner } from '../moderation/moderation-labels';
 import { ReportedPill, TeamDecisionNotice } from '../moderation/team-sheets';
+import { PRICING_LABELS, summarizeFreeConditions } from '@domain/parking/free-conditions';
 import { PARKING_KIND_LABELS } from './parking-kind-labels';
 import { useTeamView, type TeamContentView } from '../moderation/use-team-view';
 
@@ -159,8 +160,13 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
             )}
             {distance !== null && <span className={styles.tag}>à {formatDistance(distance)}</span>}
             <span className={styles.tag}>{PARKING_KIND_LABELS[parking.kind]}</span>
-            <span className={styles.tag}>Gratuit</span>
+            <span className={styles.tag}>{PRICING_LABELS[parking.freeConditions.pricing]}</span>
           </div>
+          {parking.freeConditions.pricing === 'partial' && (
+            <p className={styles.freeConditions}>
+              {summarizeFreeConditions(parking.freeConditions)}
+            </p>
+          )}
           <p className={styles.meta}>
             {parking.totalSpots} place{parking.totalSpots > 1 ? 's' : ''} au total · ajouté par{' '}
             {parking.addedBy.username}

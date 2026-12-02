@@ -123,6 +123,34 @@ describe('HttpParkingGateway.findNearby', () => {
     expect(result.ok && result.value[0]?.kind).toBe(expected);
   });
 
+  it('lit les conditions d’un lieu partiellement gratuit (jour inconnu ignoré, absent : gratuit)', async () => {
+    const partialItem = {
+      ...apiParking,
+      pricing: 'partial',
+      freeConditions: {
+        freeFirstMinutes: 30,
+        maxStayMinutes: null,
+        discRequired: false,
+        freeWindows: [{ days: ['mo', 'xx'], from: '12:00', to: '14:00' }],
+      },
+    };
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ parkings: [partialItem, apiParking] }));
+
+    const result = await createGateway(fetchFn).findNearby(query);
+
+    const [partialParking, freeParking] = result.ok ? result.value : [];
+    expect(partialParking?.freeConditions).toEqual({
+      pricing: 'partial',
+      freeFirstMinutes: 30,
+      maxStayMinutes: null,
+      discRequired: false,
+      freeWindows: [{ days: ['mo'], from: '12:00', to: '14:00' }],
+    });
+    expect(freeParking?.freeConditions.pricing).toBe('free');
+  });
+
   it('traite une dispo absente (null) comme « pas d’info »', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
       jsonResponse({

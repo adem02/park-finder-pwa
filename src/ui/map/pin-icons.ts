@@ -12,11 +12,42 @@ const PIXEL_RATIO = 2;
 const SIZES: Record<ParkingKind, number> = { parking: 28, street: 22 };
 const BORDER = 2;
 
-/** Nom de l'image MapLibre d'un pin, ex. `pin-street-recent`. */
-export const pinIconName = (kind: ParkingKind, state: PinState): string => `pin-${kind}-${state}`;
+/** Nom de l'image MapLibre d'un pin, ex. `pin-street-recent` ou `pin-parking-full-partial`. */
+export const pinIconName = (kind: ParkingKind, state: PinState, partial: boolean): string =>
+  `pin-${kind}-${state}${partial ? '-partial' : ''}`;
 
-/** Expression MapLibre qui choisit l'image d'après les propriétés `kind` et `pinState`. */
-export const PIN_ICON_EXPRESSION = ['concat', 'pin-', ['get', 'kind'], '-', ['get', 'pinState']];
+/** Expression MapLibre qui choisit l'image d'après les propriétés `kind`, `pinState` et `partial`. */
+export const PIN_ICON_EXPRESSION = [
+  'concat',
+  'pin-',
+  ['get', 'kind'],
+  '-',
+  ['get', 'pinState'],
+  ['case', ['get', 'partial'], '-partial', ''],
+];
+
+/** Coin « horloge » d'un lieu partiellement gratuit : un rond blanc cerclé d'orange, deux aiguilles. */
+const drawClockCorner = (ctx: CanvasRenderingContext2D, size: number) => {
+  const radius = size * 0.22;
+  const x = size - radius;
+  const y = radius;
+  ctx.fillStyle = Colors.surface;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = Colors.warning;
+  ctx.lineWidth = radius * 0.3;
+  ctx.beginPath();
+  ctx.arc(x, y, radius * 0.75, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = radius * 0.22;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y - radius * 0.45);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + radius * 0.35, y);
+  ctx.stroke();
+};
 
 const roundedRect = (
   ctx: CanvasRenderingContext2D,
@@ -61,7 +92,11 @@ const drawCar = (ctx: CanvasRenderingContext2D, center: number, size: number) =>
 };
 
 /** Dessine un pin ; null si le canvas n'est pas disponible (tests sans rendu). */
-export function drawPinIcon(kind: ParkingKind, state: PinState): ImageData | null {
+export function drawPinIcon(
+  kind: ParkingKind,
+  state: PinState,
+  partial: boolean,
+): ImageData | null {
   const size = SIZES[kind] * PIXEL_RATIO;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -97,17 +132,20 @@ export function drawPinIcon(kind: ParkingKind, state: PinState): ImageData | nul
   } else {
     drawCar(ctx, size / 2, inner);
   }
+  if (partial) drawClockCorner(ctx, size);
   return ctx.getImageData(0, 0, size, size);
 }
 
-/** Ajoute à la carte les 8 images (2 types × 4 états), une seule fois. */
+/** Ajoute à la carte les 16 images (2 types × 4 états × gratuité), une seule fois. */
 export function registerPinIcons(map: MapLibreMap): void {
   for (const kind of PARKING_KINDS) {
     for (const state of PIN_STATES) {
-      const name = pinIconName(kind, state);
-      if (map.hasImage(name)) continue;
-      const image = drawPinIcon(kind, state);
-      if (image) map.addImage(name, image, { pixelRatio: PIXEL_RATIO });
+      for (const partial of [false, true]) {
+        const name = pinIconName(kind, state, partial);
+        if (map.hasImage(name)) continue;
+        const image = drawPinIcon(kind, state, partial);
+        if (image) map.addImage(name, image, { pixelRatio: PIXEL_RATIO });
+      }
     }
   }
 }

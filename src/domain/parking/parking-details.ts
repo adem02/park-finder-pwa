@@ -15,6 +15,7 @@ import type { ParkingPhoto } from './parking-photo';
 import type { ParkingId } from './parking-summary';
 import type { PinState } from './pin-state';
 import { DEFAULT_PARKING_KIND, type ParkingKind } from './parking-kind';
+import { TOTALLY_FREE, type FreeConditions } from './free-conditions';
 
 /** Nombre de commentaires montrés sur la page détail (docs/decisions.md). */
 export const RECENT_COMMENTS_COUNT = 3;
@@ -34,6 +35,8 @@ export interface ParkingDetailsProps {
   readonly verification?: ParkingVerification | null;
   /** Parking ou places en rue ; absent : parking. */
   readonly kind?: ParkingKind;
+  /** Totalement ou partiellement gratuit ; absent : totalement gratuit. */
+  readonly freeConditions?: FreeConditions;
 }
 
 export interface ParkingDetailsSnapshot {
@@ -49,6 +52,7 @@ export interface ParkingDetailsSnapshot {
   readonly createdAt: string;
   readonly verification?: ParkingVerification | null;
   readonly kind?: ParkingKind;
+  readonly freeConditions?: FreeConditions;
 }
 
 /** Un parking vu en détail : photos, auteur, votes de l'utilisateur, derniers commentaires. */
@@ -73,6 +77,7 @@ export class ParkingDetails {
       createdAt: new Date(snapshot.createdAt),
       verification: snapshot.verification ?? null,
       kind: snapshot.kind ?? DEFAULT_PARKING_KIND,
+      freeConditions: snapshot.freeConditions ?? TOTALLY_FREE,
     });
   }
 
@@ -122,6 +127,10 @@ export class ParkingDetails {
   /** « À vérifier » : le parking reste affiché, avec le motif et la note pour tous. */
   get kind(): ParkingKind {
     return this.props.kind ?? DEFAULT_PARKING_KIND;
+  }
+
+  get freeConditions(): FreeConditions {
+    return this.props.freeConditions ?? TOTALLY_FREE;
   }
 
   get verification(): ParkingVerification | null {
@@ -174,6 +183,7 @@ export class ParkingDetails {
       createdAt: props.createdAt.toISOString(),
       verification: props.verification ?? null,
       kind: props.kind ?? DEFAULT_PARKING_KIND,
+      freeConditions: props.freeConditions ?? TOTALLY_FREE,
     };
   }
 }

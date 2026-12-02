@@ -1,5 +1,6 @@
 import { NewParking, type InvalidNewParkingError } from '@domain/parking/new-parking';
 import type { ParkingKind } from '@domain/parking/parking-kind';
+import type { FreeConditions } from '@domain/parking/free-conditions';
 import type { ParkingId } from '@domain/parking/parking-summary';
 import { err, type Result } from '@domain/shared/result';
 import { ConflictError, NotFoundError, type GatewayError } from '../errors/gateway.errors';
@@ -19,6 +20,8 @@ export interface AddParkingInput {
   readonly name: string;
   /** Parking ou places en rue ; parking par défaut. */
   readonly kind?: ParkingKind;
+  /** Totalement gratuit par défaut. */
+  readonly freeConditions?: FreeConditions;
   readonly totalSpots: number;
   readonly latitude: number;
   readonly longitude: number;

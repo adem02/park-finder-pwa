@@ -5,6 +5,7 @@ import { err, ok, type Result } from '@domain/shared/result';
 import { ParkingVotes } from '@domain/vote/parking-votes';
 import type { ParkingDetailsDto } from '../dto/parking-details.dto';
 import { SharedMapper } from './shared.mapper';
+import { toFreeConditions } from '../dto/shared.dto';
 
 export class ParkingDetailsMapper {
   static toDomain(dto: ParkingDetailsDto): Result<ParkingDetails, InvalidResponseError> {
@@ -29,6 +30,7 @@ export class ParkingDetailsMapper {
         createdAt: new Date(dto.createdAt),
         verification: dto.verification ?? null,
         kind: dto.kind,
+        freeConditions: toFreeConditions(dto.pricing, dto.freeConditions),
       }),
     );
   }
