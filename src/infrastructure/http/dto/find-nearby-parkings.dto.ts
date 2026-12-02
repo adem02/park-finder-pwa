@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { availabilityDtoSchema, coordinatesDtoSchema, parkingKindDtoSchema } from './shared.dto';
+import { availabilityDtoSchema, coordinatesDtoSchema, parkingKindDtoSchema, freeConditionsDtoSchema } from './shared.dto';
 
 /** Format de GET /parkings (FindNearbyParkingsOutputDto côté API). Ne sort jamais d'infrastructure/. */
 export const parkingItemDtoSchema = z.object({
@@ -7,6 +7,8 @@ export const parkingItemDtoSchema = z.object({
   name: z.string(),
   totalSpots: z.number().int().nonnegative(),
   kind: parkingKindDtoSchema,
+  pricing: z.string().optional(),
+  freeConditions: freeConditionsDtoSchema.optional(),
   photos: z.array(z.string()),
   coordinates: coordinatesDtoSchema,
   distanceMeters: z.number().nonnegative(),

@@ -4,6 +4,12 @@ import {
   PARKING_PROBLEM_REASONS,
 } from '@domain/report/problem-report';
 import type { ParkingKind } from '@domain/parking/parking-kind';
+import {
+  TOTALLY_FREE,
+  WEEK_DAYS,
+  type FreeConditions,
+  type WeekDay,
+} from '@domain/parking/free-conditions';
 
 /** Briques communes aux réponses de park-finder-api. */
 export const coordinatesDtoSchema = z.object({
@@ -19,6 +25,38 @@ export const parkingKindDtoSchema = z
   .string()
   .optional()
   .transform((kind): ParkingKind => (kind === 'street' ? 'street' : 'parking'));
+
+const weekDaySchema = z.enum(WEEK_DAYS);
+
+/** Les conditions telles que l'API les renvoie (`FreeConditionsResponseDto`). */
+export const freeConditionsDtoSchema = z.object({
+  freeFirstMinutes: z.number().int().nullable(),
+  maxStayMinutes: z.number().int().nullable(),
+  discRequired: z.boolean(),
+  freeWindows: z.array(z.object({ days: z.array(z.string()), from: z.string(), to: z.string() })),
+});
+
+/**
+ * Gratuité (decisions.md, 2026-12-02). Absente (API plus ancienne) ou inconnue : totalement gratuit.
+ * Un jour inconnu est ignoré plutôt que de faire échouer toute la réponse.
+ */
+export function toFreeConditions(
+  pricing: string | undefined,
+  conditions: z.infer<typeof freeConditionsDtoSchema> | undefined,
+): FreeConditions {
+  if (pricing !== 'partial' || !conditions) return TOTALLY_FREE;
+  return {
+    pricing: 'partial',
+    freeFirstMinutes: conditions.freeFirstMinutes,
+    maxStayMinutes: conditions.maxStayMinutes,
+    discRequired: conditions.discRequired,
+    freeWindows: conditions.freeWindows.map((window) => ({
+      days: window.days.filter((day): day is WeekDay => weekDaySchema.safeParse(day).success),
+      from: window.from,
+      to: window.to,
+    })),
+  };
+}
 
 export const availabilityDtoSchema = z.object({
   availableSpots: z.number().int().nonnegative().nullable(),

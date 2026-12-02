@@ -65,6 +65,7 @@ export class InMemoryParkingGateway implements ParkingGateway {
       name: parking.name,
       totalSpots: parking.totalSpots,
       kind: parking.kind,
+      freeConditions: parking.freeConditions,
       // En démo, les aperçus locaux tiennent lieu de photos hébergées.
       photos: photos.map((photo) => photo.previewUrl),
       myPhotos: photos.map((photo) => photo.previewUrl),

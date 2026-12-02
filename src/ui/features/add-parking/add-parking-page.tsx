@@ -3,6 +3,11 @@ import { useState } from 'react';
 import type { CoordinatesSnapshot } from '@domain/geo/coordinates';
 import { DEFAULT_PARKING_KIND, type ParkingKind } from '@domain/parking/parking-kind';
 import {
+  TOTALLY_FREE,
+  freeConditionsProblem,
+  type FreeConditions,
+} from '@domain/parking/free-conditions';
+import {
   InvalidNewParkingError,
   nameProblem,
   totalSpotsProblem,
@@ -17,7 +22,12 @@ import { useUserLocation } from '../location/use-user-location';
 import { AddParkingSuccess } from './add-parking-success';
 import { DetailsStep } from './details-step';
 import { LocationStep } from './location-step';
-import { addParkingErrorMessage, nameMessage, spotsMessage } from './messages';
+import {
+  addParkingErrorMessage,
+  freeConditionsMessage,
+  nameMessage,
+  spotsMessage,
+} from './messages';
 import { PhotosStep } from './photos-step';
 import { useAddParking, usePhotoDraft } from './use-add-parking';
 import { useDuplicateCheck } from './use-duplicate-check';
@@ -45,6 +55,7 @@ export function AddParkingPage() {
   const [kind, setKind] = useState<ParkingKind>(DEFAULT_PARKING_KIND);
   const [name, setName] = useState('');
   const [totalSpots, setTotalSpots] = useState(10);
+  const [freeConditions, setFreeConditions] = useState<FreeConditions>(TOTALLY_FREE);
   const [showDetailErrors, setShowDetailErrors] = useState(false);
 
   const position = center ?? location.data?.position.toSnapshot() ?? null;
@@ -67,6 +78,9 @@ export function AddParkingPage() {
 
   const nameError = showDetailErrors ? nameMessage(nameProblem(name)) : null;
   const spotsError = showDetailErrors ? spotsMessage(totalSpotsProblem(totalSpots)) : null;
+  const conditionsError = showDetailErrors
+    ? freeConditionsMessage(freeConditionsProblem(freeConditions))
+    : null;
 
   const back = () => {
     if (step > 1) setStep((step - 1) as Step);
@@ -78,7 +92,13 @@ export function AddParkingPage() {
     if (step === 1 && !duplicate) setStep(2);
     if (step === 2) {
       setShowDetailErrors(true);
-      if (!nameProblem(name) && !totalSpotsProblem(totalSpots)) setStep(3);
+      if (
+        !nameProblem(name) &&
+        !totalSpotsProblem(totalSpots) &&
+        !freeConditionsProblem(freeConditions)
+      ) {
+        setStep(3);
+      }
     }
   };
 
@@ -87,6 +107,7 @@ export function AddParkingPage() {
       {
         name,
         kind,
+        freeConditions,
         totalSpots,
         latitude: position.latitude,
         longitude: position.longitude,
@@ -101,7 +122,7 @@ export function AddParkingPage() {
           if (error instanceof DuplicateParkingError) setStep(1);
           if (
             error instanceof InvalidNewParkingError &&
-            (error.problems.name || error.problems.totalSpots)
+            (error.problems.name || error.problems.totalSpots || error.problems.freeConditions)
           ) {
             setShowDetailErrors(true);
             setStep(2);
@@ -157,6 +178,9 @@ export function AddParkingPage() {
             totalSpots={totalSpots}
             nameError={nameError}
             spotsError={spotsError}
+            freeConditions={freeConditions}
+            conditionsError={conditionsError}
+            onFreeConditionsChange={setFreeConditions}
             onNameChange={setName}
             onTotalSpotsChange={setTotalSpots}
           />

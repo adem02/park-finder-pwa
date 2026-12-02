@@ -377,3 +377,69 @@
     opacity: 0;
   }
 }
+
+/* ---------- Gratuité partielle ---------- */
+.freeConditions {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.conditionGroup {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-sm) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.conditionTitle {
+  padding: 0;
+  font-weight: 500;
+}
+
+.window {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.days {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.day {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.day[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+  background: var(--color-primary);
+}
+
+.hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.time {
+  padding: 6px var(--space-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: var(--text-body);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+}

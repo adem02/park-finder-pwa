@@ -21,6 +21,7 @@ import { Author } from '@domain/user/author';
 import { ParkingScore } from '@domain/vote/parking-score';
 import { ParkingVotes, type VoteType } from '@domain/vote/parking-votes';
 import type { ParkingKind } from '@domain/parking/parking-kind';
+import type { FreeConditions } from '@domain/parking/free-conditions';
 
 /** L'utilisateur de la démo : auteur des votes, signalements et commentaires faits dans l'app. */
 export const DEMO_USER = Author.fromSnapshot({ id: 'demo-user', username: 'Vous', photoUrl: null });
@@ -41,6 +42,8 @@ export interface DemoParkingRecord {
   readonly totalSpots: number;
   /** Parking ou places en rue ; absent : parking. */
   readonly kind?: ParkingKind;
+  /** Absent : totalement gratuit. */
+  readonly freeConditions?: FreeConditions;
   readonly photos: readonly string[];
   /** Photos postées par DEMO_USER (retirables) ; les autres viennent de la communauté. */
   readonly myPhotos?: readonly string[];
@@ -215,6 +218,7 @@ export class InMemoryParkingStore {
       createdAt: record.createdAt,
       toVerify: Boolean(record.verification),
       kind: record.kind ?? 'parking',
+      freeConditions: record.freeConditions,
     });
   }
 
@@ -237,6 +241,7 @@ export class InMemoryParkingStore {
       createdAt: record.createdAt,
       verification: record.verification ?? null,
       kind: record.kind ?? 'parking',
+      freeConditions: record.freeConditions,
     });
   }
 }

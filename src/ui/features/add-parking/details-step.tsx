@@ -1,5 +1,7 @@
 import { PARKING_SPOTS_MAX, PARKING_SPOTS_MIN } from '@domain/parking/new-parking';
 import type { ParkingKind } from '@domain/parking/parking-kind';
+import type { FreeConditions } from '@domain/parking/free-conditions';
+import { FreeConditionsFields } from './free-conditions-fields';
 import { Stepper } from '../../components/stepper';
 import { TextField } from '../../components/text-field';
 import styles from './add-parking.module.css';
@@ -10,17 +12,23 @@ interface DetailsStepProps {
   totalSpots: number;
   nameError: string | null;
   spotsError: string | null;
+  freeConditions: FreeConditions;
+  conditionsError: string | null;
+  onFreeConditionsChange: (value: FreeConditions) => void;
   onNameChange: (name: string) => void;
   onTotalSpotsChange: (spots: number) => void;
 }
 
-/** Étape 2 : nom (3 à 100 caractères) et nombre total de places (1 à 1000). */
+/** Étape 2 : nom (3 à 100 caractères), nombre de places (1 à 1000) et gratuité. */
 export function DetailsStep({
   kind,
   name,
   totalSpots,
   nameError,
   spotsError,
+  freeConditions,
+  conditionsError,
+  onFreeConditionsChange,
   onNameChange,
   onTotalSpotsChange,
 }: DetailsStepProps) {
@@ -46,6 +54,11 @@ export function DetailsStep({
         />
         {spotsError && <p className={styles.fieldError}>{spotsError}</p>}
       </div>
+      <FreeConditionsFields
+        value={freeConditions}
+        error={conditionsError}
+        onChange={onFreeConditionsChange}
+      />
     </div>
   );
 }

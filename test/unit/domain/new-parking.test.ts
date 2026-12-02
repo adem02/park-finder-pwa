@@ -35,6 +35,24 @@ describe('NewParking', () => {
     expect(street.ok && street.value.kind).toBe('street');
   });
 
+  it('est totalement gratuit par défaut, et refuse un « partiellement gratuit » sans condition', () => {
+    const byDefault = NewParking.create(valid);
+
+    expect(byDefault.ok && byDefault.value.freeConditions.pricing).toBe('free');
+    expect(
+      problemsOf({
+        ...valid,
+        freeConditions: {
+          pricing: 'partial',
+          freeFirstMinutes: null,
+          maxStayMinutes: null,
+          discRequired: false,
+          freeWindows: [],
+        },
+      } as typeof valid),
+    ).toEqual({ freeConditions: 'no-condition' });
+  });
+
   it('applique les bornes de l’API', () => {
     expect(problemsOf({ ...valid, name: 'ab', totalSpots: 0 })).toEqual({
       name: 'too-short',

@@ -39,6 +39,9 @@ export function ParkingRow({ parking, now }: ParkingRowProps) {
           <span>à {formatDistance(parking.distanceMeters)}</span>
           <span aria-hidden="true">·</span>
           <span>{parking.totalSpots} places</span>
+          {parking.freeConditions.pricing === 'partial' && (
+            <span className={styles.rowPartial}>Partiellement gratuit</span>
+          )}
           {parking.isToVerify() && <ToVerifyPill />}
           {parking.isVerified() && (
             <span className={styles.rowVerified}>
