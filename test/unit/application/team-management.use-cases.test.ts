@@ -45,13 +45,29 @@ describe('AppointTeamMember et RemoveTeamMember', () => {
   it.each([
     ['nommer', (gateway: TeamGateway) => new AppointTeamMember(gateway), 'appoint'],
     ['retirer', (gateway: TeamGateway) => new RemoveTeamMember(gateway), 'remove'],
-  ] as const)('%s exige un motif, sans appeler l’API', async (_label, build, method) => {
+  ] as const)('%s sans motif : l’appel part sans motif (null)', async (_label, build, method) => {
     const gateway = aGateway();
 
     const result = await build(asPort(gateway)).execute({
       userId: 'u1',
       role: 'moderator',
       reason: '  ',
+    });
+
+    expect(result.ok).toBe(true);
+    expect(gateway[method]).toHaveBeenCalledWith('u1', 'moderator', null);
+  });
+
+  it.each([
+    ['nommer', (gateway: TeamGateway) => new AppointTeamMember(gateway), 'appoint'],
+    ['retirer', (gateway: TeamGateway) => new RemoveTeamMember(gateway), 'remove'],
+  ] as const)('%s refuse un motif trop long, sans appeler l’API', async (_label, build, method) => {
+    const gateway = aGateway();
+
+    const result = await build(asPort(gateway)).execute({
+      userId: 'u1',
+      role: 'moderator',
+      reason: 'x'.repeat(501),
     });
 
     expect(result.ok).toBe(false);
@@ -97,7 +113,7 @@ describe('UpdateCapabilities', () => {
     expect(gateway.grantCapability).not.toHaveBeenCalled();
   });
 
-  it('exige un motif dès qu’une case change', async () => {
+  it('sans motif : les appels partent sans motif (null)', async () => {
     const gateway = aGateway();
 
     const result = await new UpdateCapabilities(asPort(gateway)).execute({
@@ -107,8 +123,9 @@ describe('UpdateCapabilities', () => {
       reason: '',
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toBeInstanceOf(InvalidTeamReasonError);
+    expect(result).toEqual(ok(2));
+    expect(gateway.revokeCapability).toHaveBeenCalledWith('u1', 'moderators.manage', null);
+    expect(gateway.grantCapability).toHaveBeenCalledWith('u1', 'sanctions.long', null, null);
   });
 
   it('un appel par case changée, dans l’ordre, avec le même motif', async () => {

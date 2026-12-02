@@ -23,9 +23,12 @@ describe('teamReason', () => {
   it.each([
     ['vide', ''],
     ['fait d’espaces', '   '],
-    ['trop long', 'x'.repeat(TEAM_REASON_MAX_LENGTH + 1)],
-  ])('refuse un motif %s', (_label, raw) => {
-    const result = teamReason(raw);
+  ])('un motif %s veut dire « pas de motif » (facultatif)', (_label, raw) => {
+    expect(teamReason(raw)).toEqual({ ok: true, value: null });
+  });
+
+  it('refuse un motif trop long', () => {
+    const result = teamReason('x'.repeat(TEAM_REASON_MAX_LENGTH + 1));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBeInstanceOf(InvalidTeamReasonError);
   });

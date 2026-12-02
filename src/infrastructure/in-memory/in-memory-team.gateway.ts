@@ -131,7 +131,7 @@ export class InMemoryTeamGateway implements TeamGateway {
   appoint(
     userId: string,
     role: AppointableRole,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
     const person = this.store.people().find((candidate) => candidate.id === userId);
     if (!person) return Promise.resolve(err(new NotFoundError()));
@@ -169,7 +169,7 @@ export class InMemoryTeamGateway implements TeamGateway {
   remove(
     userId: string,
     role: AppointableRole,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
     const member = this.store.teamMembers().find((existing) => existing.userId === userId);
     if (!member) return Promise.resolve(ok(undefined));
@@ -186,7 +186,7 @@ export class InMemoryTeamGateway implements TeamGateway {
     userId: string,
     capability: Capability,
     expiresAt: string | null,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
     const member = this.store.teamMembers().find((existing) => existing.userId === userId);
     if (!this.can('admins.manage')) return Promise.resolve(forbidden());
@@ -216,7 +216,7 @@ export class InMemoryTeamGateway implements TeamGateway {
   revokeCapability(
     userId: string,
     capability: Capability,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
     if (!this.can('admins.manage')) return Promise.resolve(forbidden());
     const member = this.store.teamMembers().find((existing) => existing.userId === userId);
@@ -242,7 +242,7 @@ export class InMemoryTeamGateway implements TeamGateway {
   private recordLog(
     action: LogAction,
     target: { userId: string; username: string },
-    reason: string,
+    reason: string | null,
     details: Record<string, string>,
   ): void {
     this.store.appendLog({

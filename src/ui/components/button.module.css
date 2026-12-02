@@ -49,6 +49,14 @@
   width: 100%;
 }
 
+/* Compact : barres d'outils de la console sur grand écran. */
+.sm {
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  font: var(--text-caption);
+  font-weight: 600;
+}
+
 .spinner {
   width: 16px;
   height: 16px;

@@ -4,6 +4,8 @@
   width: 100%;
   max-width: 560px;
   max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0 auto;
   padding: 0;
   border: 0;
@@ -42,6 +44,33 @@
 @keyframes sheet-up {
   from {
     transform: translateY(32px);
+    opacity: 0;
+  }
+}
+
+/* Grand écran (même seuil que la console) : fenêtre centrée plutôt que feuille du bas. */
+@media (min-width: 1024px) {
+  .sheet {
+    inset: 0;
+    max-width: 480px;
+    height: fit-content;
+    max-height: 85dvh;
+    margin: auto;
+    border-radius: var(--radius-lg);
+  }
+
+  .sheet[open] {
+    animation: dialog-in 160ms ease-out;
+  }
+
+  .content {
+    padding-bottom: var(--space-lg);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    transform: translateY(8px);
     opacity: 0;
   }
 }

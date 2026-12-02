@@ -45,19 +45,18 @@ export class InvalidTeamReasonError extends DomainError {
   readonly kind = 'InvalidTeamReason';
 
   constructor() {
-    super(`Un motif est nécessaire, ${TEAM_REASON_MAX_LENGTH} caractères au plus.`);
+    super(`Le motif fait ${TEAM_REASON_MAX_LENGTH} caractères au plus.`);
   }
 }
 
 /**
- * Le motif d'un changement de pouvoir (nommer, retirer, capacités) : obligatoire dans l'écran, pour
- * que le journal dise toujours pourquoi (decisions.md, PR 13). L'API l'accepte vide.
+ * Le motif d'un changement de pouvoir (nommer, retirer, capacités) : facultatif (decisions.md,
+ * 2026-12-02). Vide : aucun motif (null), rien n'est envoyé ; trop long : refusé.
  */
-export function teamReason(raw: string): Result<string, InvalidTeamReasonError> {
+export function teamReason(raw: string): Result<string | null, InvalidTeamReasonError> {
   const reason = raw.trim();
-  return reason.length === 0 || reason.length > TEAM_REASON_MAX_LENGTH
-    ? err(new InvalidTeamReasonError())
-    : ok(reason);
+  if (reason.length > TEAM_REASON_MAX_LENGTH) return err(new InvalidTeamReasonError());
+  return ok(reason.length === 0 ? null : reason);
 }
 
 /** Une ligne du formulaire des capacités : cochée ou non, et le jour de fin (AAAA-MM-JJ) ou rien. */
