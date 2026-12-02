@@ -8,6 +8,7 @@ import {
   type ModerationLogEntry,
   type ModerationLogFilters,
 } from '@domain/moderation/log';
+import { SkeletonList } from '../../components/skeleton';
 import { Button } from '../../components/button';
 import { formatDayAndTime } from '../../format/format-date';
 import { PROBLEM_REASON_LABELS } from '../parking/problem-report-labels';
@@ -135,7 +136,7 @@ export function ModerationLog({ layout }: { layout: 'list' | 'table' }) {
       </div>
 
       {log.isPending ? (
-        <p className={styles.empty}>Chargement du journal…</p>
+        <SkeletonList label="Chargement du journal" count={3} height={64} />
       ) : log.isError ? (
         <p className={styles.error} role="alert">
           {teamErrorMessage(log.error)}

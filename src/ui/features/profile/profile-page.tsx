@@ -4,6 +4,7 @@ import type { UserProfile } from '@domain/user/user-profile';
 import { Avatar } from '../../components/avatar';
 import { Button } from '../../components/button';
 import { ChevronRightIcon, ShieldIcon, TrophyIcon } from '../../components/icons';
+import { Skeleton, SkeletonGroup } from '../../components/skeleton';
 import { formatPoints, formatRank } from '../../format/format-rank';
 import { useCountUp } from '../../hooks/use-count-up';
 import { useLogout } from '../auth/use-session';
@@ -36,9 +37,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
         </div>
       </header>
 
-      {profile.isPending && (
-        <div className={styles.skeleton} role="status" aria-label="Chargement du profil" />
-      )}
+      {profile.isPending && <ProfileSkeleton />}
 
       {profile.isError && (
         <p className={styles.error} role="alert">
@@ -61,6 +60,30 @@ export function ProfilePage({ user }: ProfilePageProps) {
         Politique de confidentialité
       </Link>
     </main>
+  );
+}
+
+/** La forme du profil pendant le chargement : progression, 3 compteurs, rang, badges. */
+function ProfileSkeleton() {
+  return (
+    <SkeletonGroup label="Chargement du profil">
+      <div className={styles.card}>
+        <Skeleton width="40%" height={20} />
+        <Skeleton height={10} radius="full" />
+        <Skeleton width="55%" height={14} />
+      </div>
+      <div className={styles.skeletonStats}>
+        {[0, 1, 2].map((index) => (
+          <Skeleton key={index} height={76} radius="md" />
+        ))}
+      </div>
+      <Skeleton height={64} radius="md" />
+      <div className={styles.card}>
+        <Skeleton width="30%" height={20} />
+        <Skeleton height={48} radius="md" />
+        <Skeleton height={48} radius="md" />
+      </div>
+    </SkeletonGroup>
   );
 }
 

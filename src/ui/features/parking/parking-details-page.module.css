@@ -223,30 +223,6 @@
   color: var(--color-primary);
 }
 
-.skeletonPhoto {
-  height: 200px;
-  background: var(--color-border);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
-.skeletonLine,
-.skeletonLineShort {
-  height: 20px;
-  border-radius: var(--radius-sm);
-  background: var(--color-border);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
-.skeletonLineShort {
-  width: 60%;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .deleteSheet {
   display: grid;
   gap: var(--space-sm);

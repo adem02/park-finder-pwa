@@ -4,6 +4,7 @@ import type { ParkingId } from '@domain/parking/parking-summary';
 import type { ProblemReportTarget } from '@domain/report/problem-report';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
+import { Skeleton, SkeletonGroup } from '../../components/skeleton';
 import { useToast } from '../../components/toast';
 import { useNow } from '../../hooks/use-now';
 import { useSession } from '../auth/use-session';
@@ -36,7 +37,17 @@ export function ParkingCommentsPage({ parkingId }: { parkingId: ParkingId }) {
       </header>
 
       <div className={styles.content}>
-        {comments.isPending && <p className={styles.empty}>Chargement des commentaires…</p>}
+        {comments.isPending && (
+          <SkeletonGroup label="Chargement des commentaires">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className={styles.skeletonItem}>
+                <Skeleton width="35%" height={14} />
+                <Skeleton height={14} />
+                <Skeleton width="70%" height={14} />
+              </div>
+            ))}
+          </SkeletonGroup>
+        )}
         {comments.isError && (
           <p className={styles.error} role="alert">
             {parkingErrorMessage(comments.error)}

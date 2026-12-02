@@ -1,0 +1,47 @@
+/* Bloc de chargement à la forme du contenu, avec un reflet qui passe (coupé si « réduire les animations »). */
+.skeleton {
+  display: block;
+  width: 100%;
+  height: 16px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+      90deg,
+      var(--color-border) 0%,
+      var(--color-surface) 50%,
+      var(--color-border) 100%
+    )
+    0 0 / 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  opacity: 0.6;
+}
+
+.skeleton[data-radius='md'] {
+  border-radius: var(--radius-md);
+}
+
+.skeleton[data-radius='full'] {
+  border-radius: var(--radius-full);
+}
+
+.skeleton[data-radius='none'] {
+  border-radius: 0;
+}
+
+.group {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

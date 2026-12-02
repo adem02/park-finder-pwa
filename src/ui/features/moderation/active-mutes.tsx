@@ -1,4 +1,5 @@
 import type { ActiveMute } from '@domain/moderation/team';
+import { SkeletonList } from '../../components/skeleton';
 import { Button } from '../../components/button';
 import { formatDayAndTime } from '../../format/format-date';
 import { ROLE_LABELS, teamErrorMessage } from './team-sheets';
@@ -9,7 +10,8 @@ import styles from './moderation-page.module.css';
 export function ActiveMutes() {
   const mutes = useActiveMutes();
 
-  if (mutes.isPending) return <p className={styles.empty}>Chargement des sanctions…</p>;
+  if (mutes.isPending)
+    return <SkeletonList label="Chargement des sanctions" count={3} height={96} />;
   if (mutes.isError) {
     return (
       <p className={styles.error} role="alert">
