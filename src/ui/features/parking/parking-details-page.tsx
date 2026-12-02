@@ -7,6 +7,7 @@ import { useUseCases } from '../../app/container-context';
 import { AvailabilityBadge } from '../../components/availability-badge';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
+import { Skeleton, SkeletonGroup } from '../../components/skeleton';
 import {
   ChatIcon,
   CheckBadgeIcon,
@@ -55,7 +56,9 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const parking = details.data;
   const directions = useMemo(
     () =>
-      parking ? getDirections.execute({ destination: parking.coordinates, label: parking.name }) : [],
+      parking
+        ? getDirections.execute({ destination: parking.coordinates, label: parking.name })
+        : [],
     [getDirections, parking],
   );
 
@@ -65,11 +68,15 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         <div className={styles.headerBar}>
           <BackButton />
         </div>
-        <div className={styles.skeletonPhoto} />
-        <div className={styles.body} role="status" aria-label="Chargement du parking">
-          <div className={styles.skeletonLine} />
-          <div className={styles.skeletonLineShort} />
-        </div>
+        <SkeletonGroup label="Chargement du parking">
+          <Skeleton height={200} radius="none" />
+          <div className={styles.body}>
+            <Skeleton width="70%" height={24} />
+            <Skeleton width="45%" height={16} />
+            <Skeleton height={56} radius="md" />
+            <Skeleton height={96} radius="md" />
+          </div>
+        </SkeletonGroup>
       </main>
     );
   }
@@ -78,7 +85,9 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
     const isMissing = details.error instanceof NotFoundError;
     return (
       <main className={styles.state}>
-        <h1 className={styles.stateTitle}>{isMissing ? 'Parking introuvable' : 'Chargement impossible'}</h1>
+        <h1 className={styles.stateTitle}>
+          {isMissing ? 'Parking introuvable' : 'Chargement impossible'}
+        </h1>
         <p className={styles.stateText}>
           {details.error ? parkingErrorMessage(details.error) : 'Une erreur est survenue.'}
         </p>

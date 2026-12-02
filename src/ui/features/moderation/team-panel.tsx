@@ -13,6 +13,7 @@ import {
   type TeamMember,
 } from '@domain/moderation/team-members';
 import { CapabilityUpdateFailure } from '@application/moderation/team-management.use-cases';
+import { SkeletonList } from '../../components/skeleton';
 import { Button } from '../../components/button';
 import { Sheet } from '../../components/sheet';
 import { formatDay, formatShortDay } from '../../format/format-date';
@@ -89,7 +90,7 @@ export function TeamPanel({ layout, title }: { layout: 'list' | 'table'; title?:
         </Button>
       )}
       {team.isPending ? (
-        <p className={pageStyles.empty}>Chargement de l’équipe…</p>
+        <SkeletonList label="Chargement de l’équipe" count={3} height={72} />
       ) : team.isError ? (
         <p className={pageStyles.error} role="alert">
           {teamErrorMessage(team.error)}

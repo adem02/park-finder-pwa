@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { targetOfQueueItem, type ModeratedKind, type QueueItem } from '@domain/moderation/team';
+import { SkeletonList } from '../../components/skeleton';
 import { Button } from '../../components/button';
 import { Sheet } from '../../components/sheet';
 import { formatDay } from '../../format/format-date';
@@ -64,7 +65,7 @@ function useQueue() {
   const queue = useReportQueue();
   const items = queue.data?.pages.flatMap((page) => page.items) ?? [];
   const state = queue.isPending ? (
-    <p className={styles.empty}>Chargement des signalements…</p>
+    <SkeletonList label="Chargement des signalements" count={3} height={110} />
   ) : queue.isError ? (
     <p className={styles.error} role="alert">
       {teamErrorMessage(queue.error)}

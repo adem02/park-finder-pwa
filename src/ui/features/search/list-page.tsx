@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ParkingFilters } from '@domain/search/parking-filters';
 import { useContainer } from '../../app/container-context';
+import { SkeletonList } from '../../components/skeleton';
 import { useNow } from '../../hooks/use-now';
 import { locationFallbackMessage } from '../location/messages';
 import { useUserLocation } from '../location/use-user-location';
@@ -66,11 +67,7 @@ export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
 
         {parkings.data === undefined ? (
           !parkings.isError && (
-            <ul className={styles.results} aria-busy="true" aria-label="Chargement des parkings">
-              {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                <li key={index} className={styles.skeleton} />
-              ))}
-            </ul>
+            <SkeletonList label="Chargement des parkings" count={SKELETON_ROWS} />
           )
         ) : parkings.data.length === 0 ? (
           <ListEmptyState filters={filters} onFiltersChange={onFiltersChange} />
