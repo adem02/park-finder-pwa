@@ -20,9 +20,21 @@ export interface ParkingVerification extends ContentModeration {
 
 export type TeamRole = 'user' | 'moderator' | 'admin' | 'super_admin';
 
+/** Une capacité accordée à un admin par le super-admin (decisions.md, PR 12). */
+export const CAPABILITIES = ['moderators.manage', 'sanctions.long'] as const;
+export type Capability = (typeof CAPABILITIES)[number];
+
+export interface CapabilityGrant {
+  readonly name: Capability;
+  /** ISO 8601 ; null : sans date de fin. */
+  readonly expiresAt: string | null;
+}
+
 export interface TeamAccessSnapshot {
   readonly role: TeamRole;
   readonly permissions: readonly string[];
+  /** Admin seulement : ses capacités en vigueur (absent des API antérieures à la PR 12). */
+  readonly capabilities?: readonly CapabilityGrant[];
 }
 
 /**
@@ -58,6 +70,18 @@ export class TeamAccess {
 
   can(permission: string): boolean {
     return this.snapshot.permissions.includes(permission);
+  }
+
+  /**
+   * Onglet « Équipe » : qui nomme des modérateurs (le super-admin, ou un admin qui en a reçu la
+   * capacité). Le super-admin y règle aussi les admins et leurs capacités (`admins.manage`).
+   */
+  hasTeamTab(): boolean {
+    return this.can('moderators.manage');
+  }
+
+  get capabilities(): readonly CapabilityGrant[] {
+    return this.snapshot.capabilities ?? [];
   }
 
   toSnapshot(): TeamAccessSnapshot {

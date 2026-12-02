@@ -18,6 +18,10 @@ export const LOG_ACTIONS = [
   'sanction.lifted',
   'moderator.appointed',
   'moderator.removed',
+  'admin.appointed',
+  'admin.removed',
+  'capability.granted',
+  'capability.revoked',
   'super_admin.granted',
   'super_admin.revoked',
 ] as const;

@@ -33,6 +33,13 @@ import type {
   ListActiveMutes,
   ListModerationLog,
 } from '@application/moderation/team-moderation.use-cases';
+import type {
+  AppointTeamMember,
+  ListTeam,
+  RemoveTeamMember,
+  SearchPeople,
+  UpdateCapabilities,
+} from '@application/moderation/team-management.use-cases';
 
 /** Ce dont l'UI a besoin. main/ construit un objet conforme et le fournit via le contexte. */
 export interface UseCases {
@@ -65,6 +72,11 @@ export interface UseCases {
   readonly getUserSanctions: GetUserSanctions;
   readonly listActiveMutes: ListActiveMutes;
   readonly listModerationLog: ListModerationLog;
+  readonly listTeam: ListTeam;
+  readonly searchPeople: SearchPeople;
+  readonly appointTeamMember: AppointTeamMember;
+  readonly removeTeamMember: RemoveTeamMember;
+  readonly updateCapabilities: UpdateCapabilities;
   readonly getDirections: GetDirections;
   readonly locateUser: LocateUser;
 }

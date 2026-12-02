@@ -1,12 +1,16 @@
 import { useId, useState } from 'react';
-import { ConflictError, ForbiddenError } from '@application/errors/gateway.errors';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+} from '@application/errors/gateway.errors';
 import type { ModerationReason, TeamRole } from '@domain/moderation/moderation';
 import {
   InvalidModerationDecisionError,
   InvalidSanctionError,
   MODERATION_NOTE_MAX_LENGTH,
   MUTE_DURATIONS,
-  MUTE_DURATIONS_BY_ROLE,
+  allowedMuteDurations,
   ModerationDecisionDraft,
   SANCTION_REASON_MAX_LENGTH,
   type ModeratedItem,
@@ -15,6 +19,7 @@ import {
   type PendingReportView,
   type TeamPerson,
 } from '@domain/moderation/team';
+import { InvalidTeamReasonError, TEAM_REASON_MAX_LENGTH } from '@domain/moderation/team-members';
 import { Button } from '../../components/button';
 import { ChoiceChips } from '../../components/choice-chips';
 import { Sheet } from '../../components/sheet';
@@ -61,6 +66,21 @@ export function teamErrorMessage(error: Error): string {
     if (error.code === 'ParkingPhotosFullException') {
       return 'Le parking montre déjà 3 photos : impossible de restaurer celle-ci.';
     }
+    if (error.code === 'CannotAppointMutedPersonException') {
+      return 'La parole de cette personne est coupée : levez la sanction avant de la nommer.';
+    }
+    if (error.code === 'HasAnotherTeamRoleException') {
+      return 'Cette personne a changé de rôle entre-temps. La liste est rechargée.';
+    }
+    if (error.code === 'CapabilityForAdminsOnlyException') {
+      return 'Cette personne n’est plus admin : les capacités ne vont qu’aux admins.';
+    }
+  }
+  if (error instanceof BadRequestError && error.code === 'InvalidCapabilityExpiryException') {
+    return 'La date de fin doit être dans le futur.';
+  }
+  if (error instanceof InvalidTeamReasonError) {
+    return `Écrivez un motif (${TEAM_REASON_MAX_LENGTH} caractères maximum) : il ira au journal.`;
   }
   if (error instanceof InvalidModerationDecisionError) {
     return error.reason === 'note-required'
@@ -322,7 +342,7 @@ export function DecisionForm({
 /** Avertir, ou couper la parole pour une durée que le rang permet (les autres sont barrées). */
 export function SanctionForm({ person, onDone }: { person: TeamPerson; onDone: () => void }) {
   const { access } = useMyModeration();
-  const allowed = MUTE_DURATIONS_BY_ROLE[access.role];
+  const allowed = allowedMuteDurations(access);
   const [type, setType] = useState<'warning' | 'mute'>('mute');
   const [duration, setDuration] = useState<MuteDuration>(allowed[0] ?? '24h');
   const [reason, setReason] = useState('');

@@ -8,6 +8,8 @@ import { formatPoints, formatRank } from '../../format/format-rank';
 import { useCountUp } from '../../hooks/use-count-up';
 import { useLogout } from '../auth/use-session';
 import { nearbyErrorMessage } from '../search/messages';
+import { formatDay } from '../../format/format-date';
+import { CAPABILITY_LABELS } from '../moderation/capability-labels';
 import { ModerationPanelSection } from '../moderation/moderation-panel';
 import { DeleteAccount } from './delete-account';
 import { useMyProfile } from './use-profile';
@@ -80,6 +82,25 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
           </span>
           <ChevronRightIcon width={18} height={18} />
         </Link>
+      )}
+      {profile.access.role === 'admin' && profile.access.capabilities.length > 0 && (
+        <section className={styles.card} aria-labelledby="capabilities-title">
+          <h2 id="capabilities-title" className={styles.cardTitle}>
+            Mes capacités
+          </h2>
+          <ul className={styles.capabilities}>
+            {profile.access.capabilities.map((grant) => (
+              <li key={grant.name}>
+                {CAPABILITY_LABELS[grant.name]}{' '}
+                <span className={styles.caption}>
+                  {grant.expiresAt
+                    ? `jusqu’au ${formatDay(new Date(grant.expiresAt))}`
+                    : 'sans fin'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <ModerationPanelSection panel={profile.moderation} />
 

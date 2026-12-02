@@ -68,6 +68,16 @@ import {
   ListModerationLog,
 } from '@application/moderation/team-moderation.use-cases';
 import type { ModerationGateway } from '@application/ports/moderation.gateway';
+import type { TeamGateway } from '@application/ports/team.gateway';
+import {
+  AppointTeamMember,
+  ListTeam,
+  RemoveTeamMember,
+  SearchPeople,
+  UpdateCapabilities,
+} from '@application/moderation/team-management.use-cases';
+import { HttpTeamGateway } from '@infrastructure/http/http-team.gateway';
+import { InMemoryTeamGateway } from '@infrastructure/in-memory/in-memory-team.gateway';
 import { HttpModerationGateway } from '@infrastructure/http/http-moderation.gateway';
 import { InMemoryModerationGateway } from '@infrastructure/in-memory/in-memory-moderation.gateway';
 
@@ -80,6 +90,7 @@ interface Gateways {
   readonly comments: CommentGateway;
   readonly problemReports: ProblemReportGateway;
   readonly moderation: ModerationGateway;
+  readonly team: TeamGateway;
   readonly geolocation: GeolocationPort;
 }
 
@@ -103,6 +114,7 @@ export function createContainer(env: Env): AppContainer {
       comments: new HttpCommentGateway(http),
       problemReports: new HttpProblemReportGateway(http),
       moderation: new HttpModerationGateway(http),
+      team: new HttpTeamGateway(http),
       geolocation: new BrowserGeolocation(),
     };
   } else {
@@ -116,6 +128,7 @@ export function createContainer(env: Env): AppContainer {
       comments: new InMemoryCommentGateway(store, clock),
       problemReports: new InMemoryProblemReportGateway(store),
       moderation: new InMemoryModerationGateway(store, clock),
+      team: new InMemoryTeamGateway(store, clock),
       geolocation: FakeGeolocation.at(REIMS_DEMO_POSITION),
     };
   }
@@ -157,6 +170,11 @@ export function createContainer(env: Env): AppContainer {
       getUserSanctions: new GetUserSanctions(gateways.moderation),
       listActiveMutes: new ListActiveMutes(gateways.moderation),
       listModerationLog: new ListModerationLog(gateways.moderation),
+      listTeam: new ListTeam(gateways.team),
+      searchPeople: new SearchPeople(gateways.team),
+      appointTeamMember: new AppointTeamMember(gateways.team),
+      removeTeamMember: new RemoveTeamMember(gateways.team),
+      updateCapabilities: new UpdateCapabilities(gateways.team),
       getDirections: new GetDirections(new UniversalDirections()),
       locateUser: new LocateUser(gateways.geolocation),
     },

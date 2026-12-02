@@ -11,6 +11,7 @@ import {
 import { Button } from '../../components/button';
 import { formatDayAndTime } from '../../format/format-date';
 import { PROBLEM_REASON_LABELS } from '../parking/problem-report-labels';
+import { CAPABILITY_LABELS, isCapability } from './capability-labels';
 import { ROLE_LABELS, teamErrorMessage } from './team-sheets';
 import { useModerationLog } from './use-team-moderation';
 import consoleStyles from './moderation-console.module.css';
@@ -29,6 +30,10 @@ export const ACTION_LABELS: Record<LogAction | 'unknown', string> = {
   'sanction.lifted': 'Sanction levée',
   'moderator.appointed': 'Modérateur nommé',
   'moderator.removed': 'Modérateur retiré',
+  'admin.appointed': 'Admin nommé',
+  'admin.removed': 'Admin retiré',
+  'capability.granted': 'Capacité accordée',
+  'capability.revoked': 'Capacité retirée',
   'super_admin.granted': 'Super-admin nommé',
   'super_admin.revoked': 'Super-admin retiré',
   unknown: 'Autre action',
@@ -62,6 +67,17 @@ function detailsOf({ action, details }: ModerationLogEntry): string[] {
       details.endsAt === 'none'
         ? 'sans fin'
         : `jusqu’au ${formatDayAndTime(new Date(details.endsAt))}`,
+    );
+  }
+  if (details.previousRole === 'moderator') parts.push('était modérateur');
+  if (details.capability && isCapability(details.capability)) {
+    parts.push(CAPABILITY_LABELS[details.capability]);
+  }
+  if (action === 'capability.granted' && details.expiresAt) {
+    parts.push(
+      details.expiresAt === 'none'
+        ? 'sans fin'
+        : `jusqu’au ${formatDayAndTime(new Date(details.expiresAt))}`,
     );
   }
   return parts;

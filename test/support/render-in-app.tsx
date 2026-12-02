@@ -65,6 +65,14 @@ import {
   ListModerationLog,
 } from '@application/moderation/team-moderation.use-cases';
 import { InMemoryModerationGateway } from '@infrastructure/in-memory/in-memory-moderation.gateway';
+import { InMemoryTeamGateway } from '@infrastructure/in-memory/in-memory-team.gateway';
+import {
+  AppointTeamMember,
+  ListTeam,
+  RemoveTeamMember,
+  SearchPeople,
+  UpdateCapabilities,
+} from '@application/moderation/team-management.use-cases';
 
 /** Container de test : vrais use cases, gateways en mémoire, heure figée. */
 export function createTestContainer(
@@ -80,6 +88,7 @@ export function createTestContainer(
   const comments = new InMemoryCommentGateway(store, clock);
   const problemReports = new InMemoryProblemReportGateway(store);
   const moderation = new InMemoryModerationGateway(store, clock);
+  const team = new InMemoryTeamGateway(store, clock);
 
   const container: AppContainer = {
     clock,
@@ -116,6 +125,11 @@ export function createTestContainer(
       getUserSanctions: new GetUserSanctions(moderation),
       listActiveMutes: new ListActiveMutes(moderation),
       listModerationLog: new ListModerationLog(moderation),
+      listTeam: new ListTeam(team),
+      searchPeople: new SearchPeople(team),
+      appointTeamMember: new AppointTeamMember(team),
+      removeTeamMember: new RemoveTeamMember(team),
+      updateCapabilities: new UpdateCapabilities(team),
       getDirections: new GetDirections(new UniversalDirections('Linux')),
       locateUser: new LocateUser(FakeGeolocation.at(ERLON)),
     },

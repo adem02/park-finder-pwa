@@ -1,7 +1,7 @@
 import { CONTENT_ITEM_PROBLEM_REASONS, PARKING_PROBLEM_REASONS } from '../report/problem-report';
 import { DomainError } from '../shared/domain-error';
 import { err, ok, type Result } from '../shared/result';
-import type { ModerationReason, TeamRole } from './moderation';
+import type { ModerationReason, TeamAccess, TeamRole } from './moderation';
 
 /**
  * Ce que l'équipe voit et peut faire (PR 10a). Les droits (`canModerate`, `canUndo`,
@@ -160,6 +160,13 @@ export const MUTE_DURATIONS_BY_ROLE: Record<TeamRole, readonly MuteDuration[]> =
   admin: ['24h', '7d', '30d'],
   super_admin: MUTE_DURATIONS,
 };
+
+/**
+ * Les durées que la feuille propose : le plafond du rang, ou toutes avec `sanctions.long` (le
+ * super-admin d'office, un admin par capacité). Indication seulement : l'API tranche.
+ */
+export const allowedMuteDurations = (access: TeamAccess): readonly MuteDuration[] =>
+  access.can('sanctions.long') ? MUTE_DURATIONS : MUTE_DURATIONS_BY_ROLE[access.role];
 
 export const SANCTION_REASON_MAX_LENGTH = 500;
 
