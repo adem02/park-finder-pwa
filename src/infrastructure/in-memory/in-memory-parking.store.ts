@@ -1,5 +1,6 @@
 import type { ModerationLogEntry } from '@domain/moderation/log';
 import type {
+  CapabilityGrant,
   ContentModeration,
   ModerationPanelSnapshot,
   ParkingVerification,
@@ -10,6 +11,7 @@ import type {
   SanctionHistoryItem,
   TeamDecision,
 } from '@domain/moderation/team';
+import type { TeamGrantor, TeamMemberRole } from '@domain/moderation/team-members';
 import type { Availability } from '@domain/availability/availability';
 import type { Comment } from '@domain/comment/comment';
 import type { Coordinates } from '@domain/geo/coordinates';
@@ -21,6 +23,16 @@ import { ParkingVotes, type VoteType } from '@domain/vote/parking-votes';
 
 /** L'utilisateur de la démo : auteur des votes, signalements et commentaires faits dans l'app. */
 export const DEMO_USER = Author.fromSnapshot({ id: 'demo-user', username: 'Vous', photoUrl: null });
+
+/** Un membre de l'équipe de démo, tel que le garde le store. */
+export interface DemoTeamMember {
+  readonly userId: string;
+  readonly username: string;
+  readonly role: TeamMemberRole;
+  readonly grantedAt: string;
+  readonly grantedBy: TeamGrantor;
+  readonly capabilities: readonly CapabilityGrant[];
+}
 
 export interface DemoParkingRecord {
   readonly id: ParkingId;
@@ -63,6 +75,8 @@ export class InMemoryParkingStore {
   private log: ModerationLogEntry[] = [];
   /** Sanctions de démo, par personne (la plus récente d'abord). */
   private readonly sanctionsByUser = new Map<string, SanctionHistoryItem[]>();
+  /** L'équipe de démo (onglet « Équipe »), sans DEMO_USER dont le rôle est `access`. */
+  private team: DemoTeamMember[] = [];
 
   constructor(records: readonly DemoParkingRecord[]) {
     for (const record of records) this.records.set(record.id, record);
@@ -158,6 +172,26 @@ export class InMemoryParkingStore {
 
   setSanctionsOf(userId: string, sanctions: SanctionHistoryItem[]): void {
     this.sanctionsByUser.set(userId, sanctions);
+  }
+
+  teamMembers(): readonly DemoTeamMember[] {
+    return this.team;
+  }
+
+  setTeamMembers(members: readonly DemoTeamMember[]): void {
+    this.team = [...members];
+  }
+
+  /** Les personnes connues de la démo : auteurs des parkings et commentaires, et l'équipe. */
+  people(): { id: string; username: string }[] {
+    const byId = new Map<string, string>();
+    for (const record of this.records.values()) {
+      byId.set(record.addedBy.id, record.addedBy.username);
+      for (const comment of record.comments) byId.set(comment.author.id, comment.author.username);
+    }
+    for (const member of this.team) byId.set(member.userId, member.username);
+    byId.delete(DEMO_USER.id);
+    return [...byId.entries()].map(([id, username]) => ({ id, username }));
   }
 
   update(id: ParkingId, changes: Partial<Omit<DemoParkingRecord, 'id'>>): void {

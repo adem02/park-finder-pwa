@@ -69,6 +69,11 @@ export class FetchHttpClient {
     return this.request('DELETE', path, options);
   }
 
+  /** DELETE avec un corps JSON (le motif d'un retrait, écrit au journal). */
+  deleteJson(path: string, body: unknown, options: Omit<RequestOptions, 'body'> = {}): Promise<Result<unknown, GatewayError>> {
+    return this.request('DELETE', path, { ...options, body });
+  }
+
   putJson(path: string, body: unknown, options: Omit<RequestOptions, 'body'> = {}): Promise<Result<unknown, GatewayError>> {
     return this.request('PUT', path, { ...options, body });
   }

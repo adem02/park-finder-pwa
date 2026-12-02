@@ -31,4 +31,6 @@ export const moderationKeys = {
   userSanctions: (userId: string) => [...moderationKeys.all, 'sanctions', userId] as const,
   log: (person: string | null, action: string | null) =>
     [...moderationKeys.all, 'log', person, action] as const,
+  team: () => [...moderationKeys.all, 'team'] as const,
+  people: (query: string) => [...moderationKeys.all, 'people', query] as const,
 };

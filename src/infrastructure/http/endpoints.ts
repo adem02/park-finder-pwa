@@ -41,4 +41,12 @@ export const Endpoints = {
     activeMutes: '/moderation/sanctions',
     log: '/moderation/log',
   },
+  admin: {
+    team: '/admin/team',
+    users: '/admin/users',
+    moderator: (userId: string) => `/admin/moderators/${encodeURIComponent(userId)}`,
+    admin: (userId: string) => `/admin/admins/${encodeURIComponent(userId)}`,
+    capability: (userId: string, capability: string) =>
+      `/admin/admins/${encodeURIComponent(userId)}/capabilities/${encodeURIComponent(capability)}`,
+  },
 } as const;

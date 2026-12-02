@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { capabilitiesDtoSchema } from './team.dto';
 import { sessionUserDtoSchema } from './auth.dto';
 import { moderationReasonDtoSchema } from './shared.dto';
 
@@ -31,6 +32,8 @@ export const profileDtoSchema = z.object({
   /** Absents des API antérieures aux rôles et à la modération : la PWA retombe sur « utilisateur ». */
   role: z.enum(['user', 'moderator', 'admin', 'super_admin']).optional(),
   permissions: z.array(z.string()).optional(),
+  /** Admin seulement (API PR 12 et suivantes). */
+  capabilities: capabilitiesDtoSchema.optional(),
   pendingReports: z.number().int().nonnegative().nullish(),
   moderation: z
     .object({

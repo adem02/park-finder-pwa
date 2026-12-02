@@ -328,3 +328,13 @@
 .teamIcon {
   color: var(--color-primary);
 }
+
+/* Capacités d'un admin (PR 13). */
+.capabilities {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-body);
+}

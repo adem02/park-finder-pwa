@@ -5,24 +5,27 @@ import { ActiveMutes } from './active-mutes';
 import { ModerationConsole } from './moderation-console';
 import { ModerationLog } from './moderation-log';
 import { ReportQueueList } from './moderation-queue';
+import { TeamPanel } from './team-panel';
 import { useMyModeration } from './use-my-moderation';
 import styles from './moderation-page.module.css';
 
-type Tab = 'reports' | 'mutes' | 'log';
+type Tab = 'reports' | 'mutes' | 'log' | 'team';
 
 /** À partir de cette largeur, la console (barre latérale, tableaux) remplace les onglets. */
 const WIDE_SCREEN = '(min-width: 1024px)';
 
 /**
  * La vue Modération de l'admin et du super-admin : sur téléphone, des onglets (signalements,
- * sanctions en cours, journal) ; sur grand écran, la console (PR 10b). Le modérateur n'y accède
+ * sanctions en cours, journal, et « Équipe » pour qui a `moderators.manage`) ; sur grand écran, la console (PR 10b). Le modérateur n'y accède
  * pas : il agit depuis les fiches.
  */
 export function ModerationPage() {
   const { access, ready } = useMyModeration();
   const allowed = access.hasModerationView();
   const wide = useMediaQuery(WIDE_SCREEN);
-  const [tab, setTab] = useState<Tab>('reports');
+  const [selected, setTab] = useState<Tab>('reports');
+  const teamTab = access.hasTeamTab();
+  const tab: Tab = selected === 'team' && !teamTab ? 'reports' : selected;
 
   if (ready && allowed && wide) return <ModerationConsole />;
 
@@ -53,11 +56,17 @@ export function ModerationPage() {
             <TabButton id="log" current={tab} onSelect={setTab}>
               Journal
             </TabButton>
+            {teamTab && (
+              <TabButton id="team" current={tab} onSelect={setTab}>
+                Équipe
+              </TabButton>
+            )}
           </div>
           <div className={styles.content} role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'reports' && <ReportQueueList />}
             {tab === 'mutes' && <ActiveMutes />}
             {tab === 'log' && <ModerationLog layout="list" />}
+            {tab === 'team' && <TeamPanel layout="list" />}
           </div>
         </>
       )}
