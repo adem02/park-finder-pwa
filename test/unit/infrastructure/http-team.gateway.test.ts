@@ -163,6 +163,16 @@ describe('HttpTeamGateway', () => {
     expect(endless.call().body).toEqual({ reason: 'Confiance' });
   });
 
+  it('sans motif : le corps ne porte pas de champ reason', async () => {
+    const appoint = gatewayWith(emptyResponse());
+    await appoint.gateway.appoint('u1', 'moderator', null);
+    expect(appoint.call().body).toEqual({});
+
+    const grant = gatewayWith(emptyResponse());
+    await grant.gateway.grantCapability('u1', 'sanctions.long', '2026-12-31T22:59:59.000Z', null);
+    expect(grant.call().body).toEqual({ expiresAt: '2026-12-31T22:59:59.000Z' });
+  });
+
   it('retire une capacité par DELETE', async () => {
     const { gateway, call } = gatewayWith(emptyResponse());
 

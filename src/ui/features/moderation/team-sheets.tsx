@@ -80,7 +80,7 @@ export function teamErrorMessage(error: Error): string {
     return 'La date de fin doit être dans le futur.';
   }
   if (error instanceof InvalidTeamReasonError) {
-    return `Écrivez un motif (${TEAM_REASON_MAX_LENGTH} caractères maximum) : il ira au journal.`;
+    return `Le motif est trop long (${TEAM_REASON_MAX_LENGTH} caractères maximum).`;
   }
   if (error instanceof InvalidModerationDecisionError) {
     return error.reason === 'note-required'

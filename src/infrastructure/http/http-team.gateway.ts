@@ -20,6 +20,10 @@ const parse = <T>(schema: z.ZodType<T>, body: unknown): Result<T, GatewayError> 
 const rolePath = (userId: string, role: AppointableRole): string =>
   role === 'admin' ? Endpoints.admin.admin(userId) : Endpoints.admin.moderator(userId);
 
+/** Le corps d'un changement : le motif seulement s'il y en a un (l'API refuse les champs inconnus). */
+const withReason = (reason: string | null): { reason?: string } =>
+  reason === null ? {} : { reason };
+
 const done = (response: Result<unknown, GatewayError>): Result<void, GatewayError> =>
   response.ok ? ok(undefined) : response;
 
@@ -49,37 +53,40 @@ export class HttpTeamGateway implements TeamGateway {
   async appoint(
     userId: string,
     role: AppointableRole,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
-    return done(await this.http.putJson(rolePath(userId, role), { reason }));
+    return done(await this.http.putJson(rolePath(userId, role), withReason(reason)));
   }
 
   async remove(
     userId: string,
     role: AppointableRole,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
-    return done(await this.http.deleteJson(rolePath(userId, role), { reason }));
+    return done(await this.http.deleteJson(rolePath(userId, role), withReason(reason)));
   }
 
   async grantCapability(
     userId: string,
     capability: Capability,
     expiresAt: string | null,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
-    // L'API refuse les champs inconnus et n'attend `expiresAt` que s'il y a une date de fin.
-    const body = expiresAt === null ? { reason } : { reason, expiresAt };
+    // `expiresAt` seulement s'il y a une date de fin.
+    const body = expiresAt === null ? withReason(reason) : { ...withReason(reason), expiresAt };
     return done(await this.http.putJson(Endpoints.admin.capability(userId, capability), body));
   }
 
   async revokeCapability(
     userId: string,
     capability: Capability,
-    reason: string,
+    reason: string | null,
   ): Promise<Result<void, GatewayError>> {
     return done(
-      await this.http.deleteJson(Endpoints.admin.capability(userId, capability), { reason }),
+      await this.http.deleteJson(
+        Endpoints.admin.capability(userId, capability),
+        withReason(reason),
+      ),
     );
   }
 }

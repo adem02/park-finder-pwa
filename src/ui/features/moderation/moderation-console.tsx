@@ -54,11 +54,11 @@ export function ModerationConsole() {
         ))}
       </nav>
       <main className={styles.main}>
-        <h1 className={styles.title}>{current?.label}</h1>
+        {current?.id !== 'team' && <h1 className={styles.title}>{current?.label}</h1>}
         {current?.id === 'reports' && <ReportQueueTable />}
         {current?.id === 'mutes' && <ActiveMutes />}
         {current?.id === 'log' && <ModerationLog layout="table" />}
-        {current?.id === 'team' && <TeamPanel layout="table" />}
+        {current?.id === 'team' && <TeamPanel layout="table" title={current.label} />}
       </main>
     </div>
   );

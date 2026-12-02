@@ -39,7 +39,7 @@ const onWideScreen = () => {
 
 const daysFromNow = (days: number) => new Date(NOW.getTime() + days * 86_400_000).toISOString();
 const dialog = (name: string) => screen.getByRole('dialog', { name });
-const REASON = 'Motif (gardé au journal)';
+const REASON = 'Motif (facultatif, gardé au journal)';
 
 const SUPER_ADMIN: TeamAccessSnapshot = {
   role: 'super_admin',
@@ -121,10 +121,10 @@ describe('L’onglet « Équipe » (vrais use cases, store en mémoire)', () => 
         'chef',
         'modo',
       ]);
-      expect(cards[0]).toHaveTextContent('Nommé par ahmed (GitHub)');
-      expect(cards[1]).toHaveTextContent('Nommé par patron');
-      expect(cards[1]).toHaveTextContent('Capacités : Gérer les modérateurs');
-      expect(cards[2]).toHaveTextContent('Nommé par chef');
+      expect(cards[0]).toHaveTextContent(/Nommé le .*, par ahmed \(GitHub\)/);
+      expect(cards[1]).toHaveTextContent(/, par patron/);
+      expect(cards[1]).toHaveTextContent('Capacités : 1 sur 4');
+      expect(cards[2]).toHaveTextContent(/, par chef/);
     });
 
     it('n’apparaît pas pour un admin sans la capacité « Gérer les modérateurs »', async () => {
@@ -135,7 +135,7 @@ describe('L’onglet « Équipe » (vrais use cases, store en mémoire)', () => 
       expect(screen.queryByRole('tab', { name: 'Équipe' })).not.toBeInTheDocument();
     });
 
-    it('nomme un modérateur : recherche, rôle proposé par l’API, motif obligatoire, journal', async () => {
+    it('nomme un modérateur : recherche, rôle proposé par l’API, motif facultatif, journal', async () => {
       const { container, store } = setup(SUPER_ADMIN);
       renderInApp(<ModerationPage />, container);
       await openTeamTab();
@@ -155,6 +155,11 @@ describe('L’onglet « Équipe » (vrais use cases, store en mémoire)', () => 
 
       fireEvent.click(within(sheet).getByRole('button', { name: 'Nommer modérateur : karim' }));
       const confirm = within(sheet).getByRole('button', { name: 'Confirmer' });
+      // Motif facultatif ; seul un motif trop long bloque.
+      expect(confirm).toBeEnabled();
+      fireEvent.change(within(sheet).getByLabelText(REASON), {
+        target: { value: 'x'.repeat(501) },
+      });
       expect(confirm).toBeDisabled();
       fireEvent.change(within(sheet).getByLabelText(REASON), {
         target: { value: 'Très actif sur Reims' },
@@ -207,7 +212,7 @@ describe('L’onglet « Équipe » (vrais use cases, store en mémoire)', () => 
       });
     });
 
-    it('retire un modérateur avec un motif ; le super-admin, lui, ne se retire pas d’ici', async () => {
+    it('retire un modérateur sans motif ; le super-admin, lui, ne se retire pas d’ici', async () => {
       const { container, store } = setup(SUPER_ADMIN);
       renderInApp(<ModerationPage />, container);
       await openTeamTab();
@@ -222,17 +227,14 @@ describe('L’onglet « Équipe » (vrais use cases, store en mémoire)', () => 
 
       fireEvent.click(screen.getByRole('button', { name: 'Gérer modo' }));
       const sheet = dialog('modo');
-      const remove = within(sheet).getByRole('button', { name: 'Retirer modérateur' });
-      expect(remove).toBeDisabled();
-      fireEvent.change(within(sheet).getByLabelText(REASON), { target: { value: 'Inactif' } });
-      fireEvent.click(remove);
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Retirer le rôle de modérateur' }));
 
       expect(await screen.findByText('Modérateur retiré.')).toBeInTheDocument();
       const list = screen.getByRole('list', { name: 'Membres de l’équipe' });
       await waitFor(() => expect(within(list).queryByText('modo')).not.toBeInTheDocument());
       expect(store.logEntries()[0]).toMatchObject({
         action: 'moderator.removed',
-        reason: 'Inactif',
+        reason: null,
       });
     });
 
@@ -250,7 +252,9 @@ describe('L’onglet « Équipe » (vrais use cases, store en mémoire)', () => 
       fireEvent.click(within(list).getByRole('button', { name: 'Gérer modo' }));
       const sheet = dialog('modo');
       expect(within(sheet).queryByRole('form', { name: 'Capacités' })).not.toBeInTheDocument();
-      expect(within(sheet).getByRole('button', { name: 'Retirer modérateur' })).toBeInTheDocument();
+      expect(
+        within(sheet).getByRole('button', { name: 'Retirer le rôle de modérateur' }),
+      ).toBeInTheDocument();
       fireEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
 
       fireEvent.click(screen.getByRole('button', { name: 'Nommer quelqu’un' }));
@@ -285,13 +289,52 @@ describe('L’onglet « Équipe » (vrais use cases, store en mémoire)', () => 
 
       const grid = await openConsoleTeam();
 
+      expect(
+        within(grid)
+          .getAllByRole('columnheader')
+          .map((cell) => cell.textContent),
+      ).toEqual(['Personne', 'Rôle', 'Capacités', 'Nommé']);
       expect(within(grid).getAllByRole('row')).toHaveLength(4);
       expect(within(grid).getByRole('row', { name: /^chef/ })).toHaveTextContent(
-        'Gérer les modérateurs',
+        /^chefAdmin1 sur 4.*, par patron$/,
       );
+      expect(screen.getByRole('button', { name: 'Nommer quelqu’un' })).toHaveTextContent('Nommer…');
       expect(screen.getByRole('complementary', { name: 'Détail du membre' })).toHaveTextContent(
         'Un super-admin se nomme et se retire par le workflow GitHub.',
       );
+    });
+
+    it('le détail d’un admin : 4 capacités dont 2 à venir, Enregistrer et Retirer le rôle côte à côte', async () => {
+      onWideScreen();
+      const { container, store } = setup(SUPER_ADMIN);
+      renderInApp(<ModerationPage />, container);
+
+      const form = await selectChef();
+
+      expect(within(form).getAllByRole('checkbox')).toHaveLength(4);
+      expect(
+        within(form).getByRole('checkbox', {
+          name: 'Agir sur les parkings sans validation (à venir)',
+        }),
+      ).toBeDisabled();
+      expect(
+        within(form).getByRole('checkbox', { name: 'Voir l’e-mail d’un compte (à venir)' }),
+      ).toBeDisabled();
+      expect(within(form).getByText('sans fin')).toBeInTheDocument();
+      const remove = within(form).getByRole('button', { name: 'Retirer le rôle d’admin' });
+      expect(remove).toBeEnabled();
+      expect(
+        within(form).getByText(
+          'Retirer le rôle fait perdre toutes les capacités ; les modérateurs qu’il a nommés restent.',
+        ),
+      ).toBeInTheDocument();
+
+      fireEvent.change(within(form).getByLabelText(REASON), { target: { value: 'Départ' } });
+      fireEvent.click(remove);
+
+      expect(await screen.findByText('Admin retiré.')).toBeInTheDocument();
+      expect(store.logEntries()[0]).toMatchObject({ action: 'admin.removed', reason: 'Départ' });
+      expect(store.teamMembers().some((member) => member.userId === 'u-chef')).toBe(false);
     });
 
     it('accorde une capacité jusqu’à une date ; le journal le dit', async () => {

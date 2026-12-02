@@ -15,9 +15,15 @@ import {
 import { CapabilityUpdateFailure } from '@application/moderation/team-management.use-cases';
 import { Button } from '../../components/button';
 import { Sheet } from '../../components/sheet';
-import { formatDay } from '../../format/format-date';
+import { formatDay, formatShortDay } from '../../format/format-date';
 import { useNow } from '../../hooks/use-now';
-import { CAPABILITY_HINTS, CAPABILITY_LABELS } from './capability-labels';
+import { useSession } from '../auth/use-session';
+import {
+  CAPABILITY_COUNT,
+  CAPABILITY_HINTS,
+  CAPABILITY_LABELS,
+  UPCOMING_CAPABILITIES,
+} from './capability-labels';
 import { ROLE_LABELS, teamErrorMessage } from './team-sheets';
 import { useMyModeration } from './use-my-moderation';
 import {
@@ -37,28 +43,51 @@ const APPOINT_LABELS: Record<AppointableRole, string> = {
   admin: 'Nommer admin',
 };
 
-const grantorName = (grantor: TeamGrantor): string =>
+const REMOVE_LABELS: Record<AppointableRole, string> = {
+  moderator: 'Retirer le rôle de modérateur',
+  admin: 'Retirer le rôle d’admin',
+};
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Qui a nommé : « vous » si c'est moi, le pseudo, ou le login GitHub du workflow. */
+const grantorName = (grantor: TeamGrantor, myId: string | null): string =>
   grantor.kind === 'workflow'
     ? `${grantor.login} (GitHub)`
-    : (grantor.username ?? 'un compte supprimé');
+    : grantor.id === myId
+      ? 'vous'
+      : (grantor.username ?? 'un compte supprimé');
 
-const capabilitySummary = (grants: readonly CapabilityGrant[]): string =>
-  grants.map((grant) => CAPABILITY_LABELS[grant.name]).join(', ');
+const useMyId = (): string | null => useSession().data?.id ?? null;
+
+/** « 2 sur 4 » pour un admin (les capacités à venir comptent) ; « — » sinon. */
+const capabilityCount = (member: TeamMember): string =>
+  member.role === 'admin' ? `${member.capabilities.length} sur ${CAPABILITY_COUNT}` : '—';
 
 /**
- * L'onglet « Équipe » (PR 13) : qui est dans l'équipe, qui l'a nommé et quand ; nommer quelqu'un ;
- * retirer un membre ; régler les capacités d'un admin (super-admin). Les boutons suivent les
- * réponses de l'API (`canRemove`, `canAppointAs`). Liste sur téléphone, tableau sur grand écran.
+ * L'onglet « Équipe » (PR 13, maquette v2) : qui est dans l'équipe, qui l'a nommé et quand ;
+ * nommer quelqu'un ; retirer un membre ; régler les capacités d'un admin (super-admin). Les boutons
+ * suivent les réponses de l'API (`canRemove`, `canAppointAs`). Liste sur téléphone, tableau avec
+ * détail sur grand écran (le titre et « Nommer… » sur la même ligne).
  */
-export function TeamPanel({ layout }: { layout: 'list' | 'table' }) {
+export function TeamPanel({ layout, title }: { layout: 'list' | 'table'; title?: string }) {
   const team = useTeam();
   const [appointing, setAppointing] = useState(false);
 
   return (
     <>
-      <div className={pageStyles.actions}>
-        <Button onClick={() => setAppointing(true)}>Nommer quelqu’un</Button>
-      </div>
+      {layout === 'table' ? (
+        <div className={styles.header}>
+          {title && <h1 className={consoleStyles.title}>{title}</h1>}
+          <Button size="sm" aria-label="Nommer quelqu’un" onClick={() => setAppointing(true)}>
+            Nommer…
+          </Button>
+        </div>
+      ) : (
+        <Button block onClick={() => setAppointing(true)}>
+          Nommer quelqu’un
+        </Button>
+      )}
       {team.isPending ? (
         <p className={pageStyles.empty}>Chargement de l’équipe…</p>
       ) : team.isError ? (
@@ -80,6 +109,7 @@ export function TeamPanel({ layout }: { layout: 'list' | 'table' }) {
 }
 
 function TeamList({ members }: { members: readonly TeamMember[] }) {
+  const myId = useMyId();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = members.find((member) => member.userId === openId) ?? null;
 
@@ -89,15 +119,15 @@ function TeamList({ members }: { members: readonly TeamMember[] }) {
         {members.map((member) => (
           <li key={member.userId} className={pageStyles.card}>
             <p className={pageStyles.cardHeader}>
-              <strong>{member.username}</strong> ({ROLE_LABELS[member.role]})
+              <strong>{member.username}</strong>
+              <span className={styles.rolePill}>{capitalize(ROLE_LABELS[member.role])}</span>
             </p>
             <p className={pageStyles.meta}>
-              Nommé par {grantorName(member.grantedBy)} le {formatDay(new Date(member.grantedAt))}
+              Nommé le {formatShortDay(new Date(member.grantedAt))}, par{' '}
+              {grantorName(member.grantedBy, myId)}
             </p>
-            {member.capabilities.length > 0 && (
-              <p className={pageStyles.meta}>
-                Capacités : {capabilitySummary(member.capabilities)}
-              </p>
+            {member.role === 'admin' && (
+              <p className={pageStyles.meta}>Capacités : {capabilityCount(member)}</p>
             )}
             <div className={pageStyles.actions}>
               <Button
@@ -119,6 +149,7 @@ function TeamList({ members }: { members: readonly TeamMember[] }) {
 }
 
 function TeamTable({ members }: { members: readonly TeamMember[] }) {
+  const myId = useMyId();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const rows = useRef<(HTMLTableRowElement | null)[]>([]);
   const selectedIndex = Math.max(
@@ -146,11 +177,10 @@ function TeamTable({ members }: { members: readonly TeamMember[] }) {
         <table className={consoleStyles.table} role="grid" aria-label="Membres de l’équipe">
           <thead>
             <tr>
-              <th scope="col">Pseudo</th>
+              <th scope="col">Personne</th>
               <th scope="col">Rôle</th>
-              <th scope="col">Nommé par</th>
-              <th scope="col">Depuis</th>
               <th scope="col">Capacités</th>
+              <th scope="col">Nommé</th>
             </tr>
           </thead>
           <tbody onKeyDown={onKeyDown}>
@@ -166,13 +196,13 @@ function TeamTable({ members }: { members: readonly TeamMember[] }) {
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => select(index)}
                 >
+                  <td>{member.username}</td>
+                  <td>{capitalize(ROLE_LABELS[member.role])}</td>
+                  <td>{capabilityCount(member)}</td>
                   <td>
-                    <strong>{member.username}</strong>
+                    {formatShortDay(new Date(member.grantedAt))}, par{' '}
+                    {grantorName(member.grantedBy, myId)}
                   </td>
-                  <td>{ROLE_LABELS[member.role]}</td>
-                  <td>{grantorName(member.grantedBy)}</td>
-                  <td>{formatDay(new Date(member.grantedAt))}</td>
-                  <td>{capabilitySummary(member.capabilities) || '—'}</td>
                 </tr>
               );
             })}
@@ -181,28 +211,48 @@ function TeamTable({ members }: { members: readonly TeamMember[] }) {
       </div>
       {selected && (
         <aside className={consoleStyles.detail} aria-label="Détail du membre">
-          <h2 className={styles.detailTitle}>{selected.username}</h2>
-          <MemberDetails key={selected.userId} member={selected} onRemoved={() => undefined} />
+          <div className={styles.detailHeader}>
+            <h2 className={styles.detailTitle}>{selected.username}</h2>
+            <span className={styles.rolePill}>{capitalize(ROLE_LABELS[selected.role])}</span>
+          </div>
+          <MemberDetails
+            key={selected.userId}
+            member={selected}
+            compact
+            onRemoved={() => undefined}
+          />
         </aside>
       )}
     </div>
   );
 }
 
-/** Qui a nommé ce membre, ses capacités (super-admin, pour un admin), et « Retirer » si permis. */
-function MemberDetails({ member, onRemoved }: { member: TeamMember; onRemoved: () => void }) {
+/**
+ * Le détail d'un membre : qui l'a nommé, puis selon le cas le formulaire des capacités (un admin vu
+ * par le super-admin, avec « Retirer le rôle d'admin » à côté d'« Enregistrer »), ou « Retirer ».
+ */
+function MemberDetails({
+  member,
+  compact = false,
+  onRemoved,
+}: {
+  member: TeamMember;
+  compact?: boolean;
+  onRemoved: () => void;
+}) {
   const { access } = useMyModeration();
-  const showCapabilities = member.role === 'admin' && access.can('admins.manage');
+  const myId = useMyId();
+  const role = member.role === 'moderator' || member.role === 'admin' ? member.role : null;
 
   return (
     <div className={styles.details}>
       <p className={pageStyles.meta}>
-        {ROLE_LABELS[member.role]} · nommé par {grantorName(member.grantedBy)} le{' '}
-        {formatDay(new Date(member.grantedAt))}
+        Nommé le {formatDay(new Date(member.grantedAt))}, par {grantorName(member.grantedBy, myId)}
       </p>
-      {showCapabilities && <CapabilitiesForm member={member} />}
-      {member.canRemove && (member.role === 'moderator' || member.role === 'admin') ? (
-        <RemoveForm member={member} role={member.role} onDone={onRemoved} />
+      {member.role === 'admin' && access.can('admins.manage') ? (
+        <CapabilitiesForm member={member} compact={compact} onRemoved={onRemoved} />
+      ) : role && member.canRemove ? (
+        <RemoveForm member={member} role={role} compact={compact} onDone={onRemoved} />
       ) : member.role === 'super_admin' ? (
         <p className={pageStyles.meta}>
           Un super-admin se nomme et se retire par le workflow GitHub.
@@ -219,7 +269,7 @@ function ReasonField({ value, onChange }: { value: string; onChange: (value: str
   return (
     <>
       <label htmlFor={id} className={formStyles.label}>
-        Motif (gardé au journal)
+        Motif (facultatif, gardé au journal)
       </label>
       <textarea
         id={id}
@@ -232,18 +282,23 @@ function ReasonField({ value, onChange }: { value: string; onChange: (value: str
   );
 }
 
-const reasonOk = (reason: string) => {
-  const length = reason.trim().length;
-  return length > 0 && length <= TEAM_REASON_MAX_LENGTH;
-};
+/** Le motif est facultatif ; seul un motif trop long bloque l'envoi. */
+const reasonOk = (reason: string) => reason.trim().length <= TEAM_REASON_MAX_LENGTH;
+
+const removeNote = (member: TeamMember, role: AppointableRole) =>
+  role === 'admin'
+    ? 'Retirer le rôle fait perdre toutes les capacités ; les modérateurs qu’il a nommés restent.'
+    : `Retirer le rôle : ${member.username} redevient utilisateur.`;
 
 function RemoveForm({
   member,
   role,
+  compact,
   onDone,
 }: {
   member: TeamMember;
   role: AppointableRole;
+  compact: boolean;
   onDone: () => void;
 }) {
   const [reason, setReason] = useState('');
@@ -258,24 +313,24 @@ function RemoveForm({
         remove.mutate({ userId: member.userId, role, reason }, { onSuccess: onDone });
       }}
     >
-      <p className={pageStyles.meta}>
-        Retirer : {member.username} redevient utilisateur
-        {role === 'admin' ? ' et perd ses capacités' : ''}.
-      </p>
       <ReasonField value={reason} onChange={setReason} />
       {remove.isError && (
         <p className={formStyles.error} role="alert">
           {teamErrorMessage(remove.error)}
         </p>
       )}
-      <Button
-        type="submit"
-        variant="danger"
-        loading={remove.isPending}
-        disabled={!reasonOk(reason)}
-      >
-        Retirer {ROLE_LABELS[role]}
-      </Button>
+      <div className={pageStyles.actions}>
+        <Button
+          type="submit"
+          variant="danger"
+          size={compact ? 'sm' : 'md'}
+          loading={remove.isPending}
+          disabled={!reasonOk(reason)}
+        >
+          {REMOVE_LABELS[role]}
+        </Button>
+      </div>
+      <p className={pageStyles.meta}>{removeNote(member, role)}</p>
     </form>
   );
 }
@@ -285,10 +340,19 @@ const fingerprint = (grants: readonly CapabilityGrant[]) =>
   grants.map((grant) => `${grant.name}:${grant.expiresAt ?? ''}`).join('|');
 
 /**
- * Une case et une date de fin facultative par capacité, un motif ; « Enregistrer » envoie un appel
- * par case changée. Après un refus, l'écran dit lequel et repart de l'état relu (decisions.md).
+ * Les capacités d'un admin (maquette v2) : une case et une date de fin facultative par capacité,
+ * les capacités à venir grisées, un motif commun ; « Enregistrer » envoie un appel par case changée,
+ * « Retirer le rôle d'admin » à côté. Après un refus, l'écran dit lequel et repart de l'état relu.
  */
-function CapabilitiesForm({ member }: { member: TeamMember }) {
+function CapabilitiesForm({
+  member,
+  compact,
+  onRemoved,
+}: {
+  member: TeamMember;
+  compact: boolean;
+  onRemoved: () => void;
+}) {
   const today = dayOf(useNow().toISOString());
   const [rows, setRows] = useState<CapabilityRow[]>(() =>
     capabilityRowsOf(CAPABILITIES, member.capabilities),
@@ -296,6 +360,8 @@ function CapabilitiesForm({ member }: { member: TeamMember }) {
   const [seen, setSeen] = useState(() => fingerprint(member.capabilities));
   const [reason, setReason] = useState('');
   const update = useUpdateCapabilities();
+  const remove = useRemoveTeamMember();
+  const size = compact ? 'sm' : 'md';
 
   // L'état réel a changé (enregistrement, autre super-admin) : on repart de lui.
   const current = fingerprint(member.capabilities);
@@ -320,28 +386,65 @@ function CapabilitiesForm({ member }: { member: TeamMember }) {
         );
       }}
     >
-      <p className={formStyles.label}>Capacités</p>
-      {rows.map((row) => (
-        <CapabilityLine
-          key={row.name}
-          row={row}
-          today={today}
-          onChange={(patch) => setRow(row.name, patch)}
-        />
-      ))}
+      <p className={styles.kind}>Capacités (en plus du socle d’admin)</p>
+      <div className={styles.capabilities}>
+        {rows.map((row) => (
+          <CapabilityLine
+            key={row.name}
+            row={row}
+            today={today}
+            onChange={(patch) => setRow(row.name, patch)}
+          />
+        ))}
+        {UPCOMING_CAPABILITIES.map((upcoming) => (
+          <div key={upcoming.label} className={styles.capability} data-upcoming>
+            <input type="checkbox" disabled aria-label={`${upcoming.label} (à venir)`} />
+            <span>
+              <span className={styles.capabilityName}>{upcoming.label}</span>
+              <span className={pageStyles.meta}>{upcoming.hint}</span>
+            </span>
+            <span className={pageStyles.meta}>à venir</span>
+          </div>
+        ))}
+      </div>
       <ReasonField value={reason} onChange={setReason} />
       {update.isError && (
         <p className={formStyles.error} role="alert">
           {capabilityErrorMessage(update.error)}
         </p>
       )}
-      <Button
-        type="submit"
-        loading={update.isPending}
-        disabled={changes.length === 0 || !reasonOk(reason)}
-      >
-        Enregistrer
-      </Button>
+      {remove.isError && (
+        <p className={formStyles.error} role="alert">
+          {teamErrorMessage(remove.error)}
+        </p>
+      )}
+      <div className={pageStyles.actions}>
+        <Button
+          type="submit"
+          size={size}
+          loading={update.isPending}
+          disabled={changes.length === 0 || !reasonOk(reason)}
+        >
+          Enregistrer
+        </Button>
+        {member.canRemove && (
+          <Button
+            variant="danger"
+            size={size}
+            loading={remove.isPending}
+            disabled={!reasonOk(reason)}
+            onClick={() =>
+              remove.mutate(
+                { userId: member.userId, role: 'admin', reason },
+                { onSuccess: onRemoved },
+              )
+            }
+          >
+            {REMOVE_LABELS.admin}
+          </Button>
+        )}
+      </div>
+      {member.canRemove && <p className={pageStyles.meta}>{removeNote(member, 'admin')}</p>}
     </form>
   );
 }
@@ -355,36 +458,35 @@ function CapabilityLine({
   today: string;
   onChange: (patch: Partial<CapabilityRow>) => void;
 }) {
-  const dateId = useId();
+  const checkId = useId();
   const label = CAPABILITY_LABELS[row.name];
   return (
     <div className={styles.capability}>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={row.enabled}
-          onChange={(event) => onChange({ enabled: event.target.checked })}
-        />
-        <span>
-          <span className={styles.capabilityName}>{label}</span>
-          <span className={pageStyles.meta}>{CAPABILITY_HINTS[row.name]}</span>
-        </span>
+      <input
+        id={checkId}
+        type="checkbox"
+        checked={row.enabled}
+        onChange={(event) => onChange({ enabled: event.target.checked })}
+      />
+      <label htmlFor={checkId}>
+        <span className={styles.capabilityName}>{label}</span>
+        <span className={pageStyles.meta}>{CAPABILITY_HINTS[row.name]}</span>
       </label>
-      {row.enabled && (
-        <div className={styles.end}>
-          <label htmlFor={dateId} className={formStyles.label}>
-            Jusqu’au (vide : sans fin)
-          </label>
+      {row.enabled ? (
+        <span className={styles.end}>
           <input
-            id={dateId}
             type="date"
             className={styles.date}
             aria-label={`Fin de « ${label} »`}
+            title="Jusqu’au (vide : sans fin)"
             min={today}
             value={row.endDay ?? ''}
             onChange={(event) => onChange({ endDay: event.target.value || null })}
           />
-        </div>
+          {!row.endDay && <span className={pageStyles.meta}>sans fin</span>}
+        </span>
+      ) : (
+        <span />
       )}
     </div>
   );

@@ -16,7 +16,7 @@ import type { TeamGateway } from '../ports/team.gateway';
 
 /*
  * L'onglet « Équipe » (PR 13). Les règles de rang et de capacité sont dans l'API ; les use cases
- * valident le motif (obligatoire dans l'écran) et préparent les appels.
+ * nettoient le motif (facultatif, 500 caractères au plus) et préparent les appels.
  */
 
 export type TeamChangeError = InvalidTeamReasonError | GatewayError;
