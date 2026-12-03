@@ -15,9 +15,11 @@ const canonicalUrl = new CanonicalOrigin(env.canonicalOrigin).redirectTarget(win
 if (canonicalUrl) {
   window.location.replace(canonicalUrl);
 } else {
-  createRoot(rootElement).render(
-    <StrictMode>
-      <App container={createContainer(env)} />
-    </StrictMode>,
+  void createContainer(env).then((container) =>
+    createRoot(rootElement).render(
+      <StrictMode>
+        <App container={container} />
+      </StrictMode>,
+    ),
   );
 }

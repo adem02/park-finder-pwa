@@ -36,7 +36,12 @@ interface RequestOptions {
   readonly retryOnUnauthorized?: boolean;
 }
 
-const DEFAULT_TIMEOUT_MS = 10_000;
+/**
+ * Délai d'une requête : le préflight, la requête et la réponse. 15 s plutôt que 10 : sur réseau
+ * lent (≈ 2 s par aller-retour), une connexion neuve plus un préflight frôlaient la limite (audit
+ * Slow 4G, lot 2).
+ */
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 /**
  * Client HTTP minimal au-dessus de fetch. Il traduit les échecs en GatewayError
