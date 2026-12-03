@@ -58,6 +58,11 @@ export class HttpAuthGateway implements AuthGateway {
     }
     if (!renewed.ok) return renewed;
 
+    // Le renouvellement dit déjà à qui est la session : un seul aller-retour au démarrage (audit
+    // Slow 4G, lot 3). Une API plus ancienne ne le dit pas : on demande /users/me comme avant.
+    const owner = this.session.refresher.sessionOwner;
+    if (owner) return ok(SessionUserMapper.toDomain(owner));
+
     const response = await this.session.http.getJson(Endpoints.users.me);
     if (!response.ok) return response;
 

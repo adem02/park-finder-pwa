@@ -17,7 +17,7 @@ const json = (body: unknown, status = 200) =>
  * Fausse API : un seul access token valide à la fois ; /auth/refresh en délivre un nouveau
  * tant que le « cookie » est valide.
  */
-function fakeApi({ refreshAllowed = true } = {}) {
+function fakeApi({ refreshAllowed = true, refreshWithUser = false } = {}) {
   let validToken = 'token-0';
   let issued = 0;
   const calls: { method: string; path: string; authorization: string | null; credentials?: string }[] = [];
@@ -38,7 +38,9 @@ function fakeApi({ refreshAllowed = true } = {}) {
       if (!refreshAllowed) return Promise.resolve(json({ message: 'Invalid' }, 401));
       issued += 1;
       validToken = `token-${issued}`;
-      return Promise.resolve(json({ accessToken: validToken }));
+      return Promise.resolve(
+        json(refreshWithUser ? { accessToken: validToken, user: USER } : { accessToken: validToken }),
+      );
     }
     if (call.path === '/auth/logout') return Promise.resolve(new Response(null, { status: 204 }));
     const authorized = call.authorization === `Bearer ${validToken}`;
@@ -147,6 +149,16 @@ describe('HttpSession + HttpAuthGateway', () => {
 
     expect(user.ok && user.value.email).toBe(USER.email);
     expect(api.calls.map((c) => c.path)).toEqual(['/auth/refresh', '/users/me']);
+  });
+
+  it('reprend une session en un seul aller-retour quand le refresh dit à qui elle est', async () => {
+    const api = fakeApi({ refreshWithUser: true });
+    const { auth } = setup(api);
+
+    const user = await auth.resume();
+
+    expect(user.ok && user.value.username).toBe(USER.username);
+    expect(api.calls.map((c) => c.path)).toEqual(['/auth/refresh']);
   });
 
   it('se déconnecte côté appareil même si le serveur est injoignable', async () => {
