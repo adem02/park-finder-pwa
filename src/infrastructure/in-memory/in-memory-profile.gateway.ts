@@ -1,8 +1,13 @@
-import type { GatewayError } from '@application/errors/gateway.errors';
+import { API_ERROR_CODES } from '@application/auth/auth.errors';
+import { ConflictError, type GatewayError } from '@application/errors/gateway.errors';
 import type { Clock } from '@application/ports/clock.port';
-import type { ProfileGateway } from '@application/ports/profile.gateway';
+import type {
+  ProfileChanges,
+  ProfileGateway,
+  ProfileIdentity,
+} from '@application/ports/profile.gateway';
 import { Leaderboard, YearMonth, type LeaderboardEntrySnapshot } from '@domain/leaderboard/leaderboard';
-import { ok, type Result } from '@domain/shared/result';
+import { err, ok, type Result } from '@domain/shared/result';
 import { UserProfile } from '@domain/user/user-profile';
 import { DEMO_USER, type InMemoryParkingStore } from './in-memory-parking.store';
 
@@ -21,11 +26,30 @@ const DEMO_RIVALS = [
 
 /** Profil de démo calculé à partir de ce que l'utilisateur fait dans l'app (ajouts, signalements, votes). */
 export class InMemoryProfileGateway implements ProfileGateway {
+  /** Pseudo choisi en démo (« Vous » au départ). */
+  private username: string = DEMO_USER.username;
+
   constructor(
     private readonly store: InMemoryParkingStore,
     private readonly clock: Clock,
     private readonly email: string | null = null,
   ) {}
+
+  /** Comme l'API : un pseudo pris par quelqu'un d'autre, sans tenir compte de la casse, est refusé. */
+  updateProfile(changes: ProfileChanges): Promise<Result<ProfileIdentity, GatewayError>> {
+    if (changes.username !== undefined) {
+      const wanted = changes.username.toLowerCase();
+      const taken = [...this.store.people(), ...DEMO_RIVALS.map((rival) => ({ username: rival.username }))].some(
+        (person) => person.username.toLowerCase() === wanted,
+      );
+      if (taken) {
+        const code = API_ERROR_CODES.usernameTaken;
+        return Promise.resolve(err(new ConflictError('Username already taken', code)));
+      }
+      this.username = changes.username;
+    }
+    return Promise.resolve(ok({ username: this.username, photoUrl: null }));
+  }
 
   getMyProfile(): Promise<Result<UserProfile, GatewayError>> {
     const added = this.store.all().filter((record) => record.addedBy.id === DEMO_USER.id);
@@ -38,7 +62,7 @@ export class InMemoryProfileGateway implements ProfileGateway {
     return Promise.resolve(
       ok(
         UserProfile.fromSnapshot({
-          user: { ...DEMO_USER.toSnapshot(), email: this.email },
+          user: { ...DEMO_USER.toSnapshot(), username: this.username, email: this.email },
           stats: { parkingsAdded: added.length, reportsCount, votesCount },
           level: {
             points,

@@ -39,6 +39,7 @@
 }
 
 .identity {
+  flex: 1;
   min-width: 0;
   display: grid;
   gap: 2px;
@@ -336,4 +337,10 @@
   padding: 0;
   list-style: none;
   font: var(--text-body);
+}
+
+/* Modifier le profil (feuille). */
+.editForm {
+  display: grid;
+  gap: var(--space-md);
 }

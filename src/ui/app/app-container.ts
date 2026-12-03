@@ -15,6 +15,7 @@ import type { RemoveParkingPhoto } from '@application/parking/remove-parking-pho
 import type { PreparePhoto } from '@application/parking/prepare-photo.use-case';
 import type { GetLeaderboard } from '@application/profile/get-leaderboard.use-case';
 import type { GetMyProfile } from '@application/profile/get-my-profile.use-case';
+import type { UpdateProfile } from '@application/profile/update-profile.use-case';
 import type { FindNearbyParkings } from '@application/parking/find-nearby-parkings.use-case';
 import type { GetParkingDetails } from '@application/parking/get-parking-details.use-case';
 import type { Clock } from '@application/ports/clock.port';
@@ -55,6 +56,7 @@ export interface UseCases {
   readonly addParkingPhotos: AddParkingPhotos;
   readonly removeParkingPhoto: RemoveParkingPhoto;
   readonly getMyProfile: GetMyProfile;
+  readonly updateProfile: UpdateProfile;
   readonly getLeaderboard: GetLeaderboard;
   readonly preparePhoto: PreparePhoto;
   readonly reportAvailability: ReportAvailability;

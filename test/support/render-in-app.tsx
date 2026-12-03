@@ -21,6 +21,7 @@ import { RemoveParkingPhoto } from '@application/parking/remove-parking-photo.us
 import { PreparePhoto } from '@application/parking/prepare-photo.use-case';
 import { GetLeaderboard } from '@application/profile/get-leaderboard.use-case';
 import { GetMyProfile } from '@application/profile/get-my-profile.use-case';
+import { UpdateProfile } from '@application/profile/update-profile.use-case';
 import { ReportAvailability } from '@application/availability/report-availability.use-case';
 import { ListParkingComments } from '@application/comment/list-parking-comments.use-case';
 import { PostComment } from '@application/comment/post-comment.use-case';
@@ -108,6 +109,7 @@ export function createTestContainer(
       addParkingPhotos: new AddParkingPhotos(parkings),
       removeParkingPhoto: new RemoveParkingPhoto(parkings),
       getMyProfile: new GetMyProfile(profiles),
+      updateProfile: new UpdateProfile(profiles),
       getLeaderboard: new GetLeaderboard(profiles, clock),
       preparePhoto: new PreparePhoto(photos),
       reportAvailability: new ReportAvailability(parkings, clock),
