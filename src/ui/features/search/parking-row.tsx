@@ -6,6 +6,7 @@ import { formatDistance } from '../../format/format-distance';
 import styles from './search.module.css';
 import { ToVerifyPill } from '../moderation/moderation-labels';
 import { PARKING_KIND_LABELS } from '../parking/parking-kind-labels';
+import { photoUrl } from '../../format/photo-url';
 
 interface ParkingRowProps {
   parking: ParkingSummary;
@@ -20,7 +21,7 @@ export function ParkingRow({ parking, now }: ParkingRowProps) {
     <Link to="/parking/$parkingId" params={{ parkingId: parking.id }} className={styles.row}>
       <span className={styles.thumb}>
         {coverPhoto ? (
-          <img src={coverPhoto} alt="" loading="lazy" decoding="async" />
+          <img src={photoUrl(coverPhoto, 'thumbnail')} alt="" loading="lazy" decoding="async" />
         ) : (
           <ParkingIcon width={28} height={28} />
         )}

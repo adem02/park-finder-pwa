@@ -30,6 +30,7 @@ import type { ProblemReportGateway } from '@application/ports/problem-report.gat
 import { ReportProblem } from '@application/report/report-problem.use-case';
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { BrowserGeolocation } from '@infrastructure/browser/browser-geolocation';
+import { StartupProfileCache } from '@infrastructure/http/startup-profile-cache';
 import { CanvasPhotoProcessor } from '@infrastructure/browser/canvas-photo-processor';
 import { UniversalDirections } from '@infrastructure/browser/universal-directions';
 import { HttpAuthGateway } from '@infrastructure/http/http-auth.gateway';
@@ -106,12 +107,13 @@ export function createContainer(env: Env): AppContainer {
   let gateways: Gateways;
   if (env.dataSource === 'api') {
     const session = new HttpSession({ baseUrl: env.apiUrl });
+    const startupProfile = new StartupProfileCache();
     const { http } = session;
     gateways = {
-      auth: new HttpAuthGateway(session),
+      auth: new HttpAuthGateway(session, undefined, startupProfile),
       sessionExpiry: session.expiry,
       parkings: new HttpParkingGateway(http),
-      profiles: new HttpProfileGateway(http),
+      profiles: new HttpProfileGateway(http, startupProfile),
       votes: new HttpVoteGateway(http),
       comments: new HttpCommentGateway(http),
       problemReports: new HttpProblemReportGateway(http),

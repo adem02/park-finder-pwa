@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const fromSrc = (path: string): string =>
@@ -12,6 +13,27 @@ const DAY_IN_SECONDS = 24 * 60 * 60;
 // Sur le 5173 par défaut, ils seraient partagés avec les autres projets Vite (ex. havre).
 const DEV_PORT = 5190;
 const PREVIEW_PORT = 4190;
+
+/**
+ * Ouvre d'avance la connexion (DNS + TLS) vers l'API, seulement pour un build branché sur l'API :
+ * sur réseau lent, la première requête gagne un aller-retour (audit Slow 4G, lot 1). Sans
+ * `crossorigin` : les appels portent les cookies (credentials: 'include'), même file de connexions.
+ */
+function preconnectApi(): Plugin {
+  let origin: string | null = null;
+  return {
+    name: 'preconnect-api',
+    configResolved(config) {
+      const { VITE_DATA_SOURCE, VITE_API_URL } = config.env as Record<string, string | undefined>;
+      origin = VITE_DATA_SOURCE === 'api' && VITE_API_URL ? new URL(VITE_API_URL).origin : null;
+    },
+    transformIndexHtml() {
+      return origin
+        ? [{ tag: 'link', attrs: { rel: 'preconnect', href: origin }, injectTo: 'head' }]
+        : [];
+    },
+  };
+}
 
 export default defineConfig({
   server: { port: DEV_PORT, strictPort: true },
@@ -32,6 +54,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    preconnectApi(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -70,8 +93,21 @@ export default defineConfig({
         // les tuiles et les photos. Les données API passent par le cache TanStack Query.
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+            // Le style désigne la version des tuiles : relu en arrière-plan pour suivre les mises à jour.
+            urlPattern: ({ url }) =>
+              url.hostname === 'tiles.openfreemap.org' && url.pathname.startsWith('/styles/'),
             handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'map-style',
+              expiration: { maxEntries: 10, maxAgeSeconds: 30 * DAY_IN_SECONDS },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Tuiles, polices et icônes : versionnées dans leur adresse, servies du cache sans
+            // être retéléchargées à chaque affichage (audit Slow 4G, lot 1).
+            urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+            handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
               expiration: { maxEntries: 3000, maxAgeSeconds: 30 * DAY_IN_SECONDS },
