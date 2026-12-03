@@ -32,6 +32,7 @@ import { GetParkingDetails } from '@application/parking/get-parking-details.use-
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { UniversalDirections } from '@infrastructure/browser/universal-directions';
 import { FakeGeolocation } from '@infrastructure/in-memory/fake-geolocation';
+import { WatchUserPosition } from '@application/location/watch-user-position.use-case';
 import {
   DEMO_ACCOUNT,
   InMemoryAuthGateway,
@@ -84,6 +85,7 @@ export function createTestContainer(
   const auth = new InMemoryAuthGateway({ signedIn: options.signedIn });
   const photos = new FakePhotoProcessor();
   const store = new InMemoryParkingStore(records);
+  const geolocation = FakeGeolocation.at(ERLON);
   const profiles = new InMemoryProfileGateway(store, clock, DEMO_ACCOUNT.email);
   const parkings = new InMemoryParkingGateway(store, clock);
   const comments = new InMemoryCommentGateway(store, clock);
@@ -133,10 +135,11 @@ export function createTestContainer(
       removeTeamMember: new RemoveTeamMember(team),
       updateCapabilities: new UpdateCapabilities(team),
       getDirections: new GetDirections(new UniversalDirections('Linux')),
-      locateUser: new LocateUser(FakeGeolocation.at(ERLON)),
+      locateUser: new LocateUser(geolocation),
+      watchUserPosition: new WatchUserPosition(geolocation),
     },
   };
-  return { container, store, clock, auth, photos, problemReports };
+  return { container, store, clock, auth, photos, problemReports, geolocation };
 }
 
 /** Rend un écran avec tout ce dont il a besoin : container, cache, toasts, routeur en mémoire. */
