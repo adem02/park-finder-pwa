@@ -5,11 +5,8 @@ import type { NearbyQuery, ParkingGateway } from '@application/ports/parking.gat
 import type { PreparedPhoto } from '@application/ports/photo-processor.port';
 import { Availability } from '@domain/availability/availability';
 import type { SpotCount } from '@domain/availability/spot-count';
-import {
-  DUPLICATE_PARKING_RADIUS_METERS,
-  PARKING_MAX_PHOTOS,
-  type NewParking,
-} from '@domain/parking/new-parking';
+import { PARKING_MAX_PHOTOS, type NewParking } from '@domain/parking/new-parking';
+import { DUPLICATE_RADIUS_BY_KIND } from '@domain/parking/parking-kind';
 import type { ParkingDetails } from '@domain/parking/parking-details';
 import type { ParkingId, ParkingSummary } from '@domain/parking/parking-summary';
 import { err, ok, type Result } from '@domain/shared/result';
@@ -54,7 +51,7 @@ export class InMemoryParkingGateway implements ParkingGateway {
   add(parking: NewParking, photos: readonly PreparedPhoto[]): Promise<Result<ParkingId, GatewayError>> {
     const tooClose = this.store
       .all()
-      .some((record) => parking.coordinates.distanceTo(record.coordinates) <= DUPLICATE_PARKING_RADIUS_METERS);
+      .some((record) => parking.coordinates.distanceTo(record.coordinates) < DUPLICATE_RADIUS_BY_KIND[parking.kind]);
     // Comme l'API : 409 ParkingAlreadyExistsException.
     if (tooClose) {
       return Promise.resolve(
@@ -67,6 +64,8 @@ export class InMemoryParkingGateway implements ParkingGateway {
       id,
       name: parking.name,
       totalSpots: parking.totalSpots,
+      kind: parking.kind,
+      freeConditions: parking.freeConditions,
       // En démo, les aperçus locaux tiennent lieu de photos hébergées.
       photos: photos.map((photo) => photo.previewUrl),
       myPhotos: photos.map((photo) => photo.previewUrl),

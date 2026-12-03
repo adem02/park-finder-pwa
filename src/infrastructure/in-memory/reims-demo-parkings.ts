@@ -2,6 +2,7 @@ import { Availability } from '@domain/availability/availability';
 import { Comment } from '@domain/comment/comment';
 import { Coordinates } from '@domain/geo/coordinates';
 import { Author } from '@domain/user/author';
+import type { FreeConditions } from '@domain/parking/free-conditions';
 import { InMemoryParkingStore, type DemoParkingRecord } from './in-memory-parking.store';
 import seed from './reims-demo-parkings.json';
 
@@ -13,11 +14,29 @@ interface DemoParkingSeed {
   readonly id: string;
   readonly name: string;
   readonly totalSpots: number;
+  /** `street` pour les places en bord de rue (OSM street_side) ; parking sinon. */
+  readonly kind?: string;
   readonly latitude: number;
   readonly longitude: number;
 }
 
 const SEED_DATE = new Date('2026-07-30T00:00:00Z');
+
+/** Deux lieux partiellement gratuits, comme la seed de l'API : les trois conditions à l'écran. */
+const PARTIAL_FREE: Readonly<Record<number, FreeConditions>> = {
+  10: { pricing: 'partial', freeFirstMinutes: 30, maxStayMinutes: null, discRequired: false, freeWindows: [] },
+  52: {
+    pricing: 'partial',
+    freeFirstMinutes: null,
+    maxStayMinutes: 120,
+    discRequired: true,
+    freeWindows: [
+      { days: ['mo', 'tu', 'we', 'th', 'fr', 'sa'], from: '12:00', to: '14:00' },
+      { days: ['mo', 'tu', 'we', 'th', 'fr', 'sa'], from: '19:00', to: '09:00' },
+      { days: ['su'], from: '00:00', to: '23:59' },
+    ],
+  },
+};
 
 /** Position simulée de l'utilisateur en démo : le centre de Reims, où se trouvent les parkings. */
 export const REIMS_DEMO_POSITION = Coordinates.fromSnapshot({ latitude: 49.2583, longitude: 4.0317 });
@@ -76,6 +95,8 @@ export const createReimsDemoStore = (now: Date): InMemoryParkingStore =>
         id: parking.id,
         name: parking.name,
         totalSpots: parking.totalSpots,
+        kind: parking.kind === 'street' ? 'street' : 'parking',
+        freeConditions: PARTIAL_FREE[index],
         photos: [],
         coordinates: Coordinates.fromSnapshot(parking),
         addedBy: pick(DEMO_CONTRIBUTORS, index),

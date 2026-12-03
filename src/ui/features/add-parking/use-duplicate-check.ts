@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Coordinates, type CoordinatesSnapshot } from '@domain/geo/coordinates';
-import { DUPLICATE_PARKING_RADIUS_METERS } from '@domain/parking/new-parking';
+import { DUPLICATE_RADIUS_BY_KIND, type ParkingKind } from '@domain/parking/parking-kind';
 import { ParkingFilters } from '@domain/search/parking-filters';
 import { useNearbyParkings } from '../search/use-nearby-parkings';
 
@@ -14,10 +14,11 @@ const NEIGHBOURS = ParkingFilters.fromSnapshot({
 });
 
 /**
- * Parkings voisins du repère et, s'il y en a un à moins de 50 m, ce doublon :
- * on prévient dès l'étape 1 au lieu de laisser l'API refuser après la saisie.
+ * Lieux voisins du repère et, s'il y en a un trop près (50 m pour un parking, 15 m pour des
+ * places en rue, comme l'API), ce doublon : on prévient dès l'étape 1 au lieu de laisser l'API
+ * refuser après la saisie.
  */
-export function useDuplicateCheck(center: CoordinatesSnapshot | null) {
+export function useDuplicateCheck(center: CoordinatesSnapshot | null, kind: ParkingKind) {
   const neighbours = useNearbyParkings(center, NEIGHBOURS);
 
   const duplicate = useMemo(() => {
@@ -25,10 +26,10 @@ export function useDuplicateCheck(center: CoordinatesSnapshot | null) {
     const point = Coordinates.fromSnapshot(center);
     const parking =
       neighbours.data?.find(
-        (candidate) => candidate.coordinates.distanceTo(point) <= DUPLICATE_PARKING_RADIUS_METERS,
+        (candidate) => candidate.coordinates.distanceTo(point) < DUPLICATE_RADIUS_BY_KIND[kind],
       ) ?? null;
     return parking ? { parking, distanceMeters: parking.coordinates.distanceTo(point) } : null;
-  }, [neighbours.data, center]);
+  }, [neighbours.data, center, kind]);
 
   return { neighbours: neighbours.data ?? [], duplicate };
 }

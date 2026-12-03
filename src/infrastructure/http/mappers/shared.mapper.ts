@@ -11,7 +11,11 @@ export class SharedMapper {
   }
 
   static toAuthor(dto: AuthorDto): Author {
-    return Author.fromSnapshot({ id: dto.id, username: dto.username, photoUrl: dto.photoUrl ?? null });
+    return Author.fromSnapshot({
+      id: dto.id,
+      username: dto.username,
+      photoUrl: dto.photoUrl ?? null,
+    });
   }
 
   static toComment(dto: CommentDto): Comment {
@@ -20,6 +24,7 @@ export class SharedMapper {
       content: dto.content,
       author: SharedMapper.toAuthor(dto.author),
       createdAt: new Date(dto.createdAt),
+      moderation: dto.moderation ?? null,
     });
   }
 }

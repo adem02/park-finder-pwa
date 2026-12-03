@@ -54,8 +54,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: calc(var(--safe-top) + var(--offline-banner-height, 0px) + var(--space-sm)) var(--space-md)
-    var(--space-sm) calc(var(--safe-left) + var(--space-sm));
+  padding: calc(var(--safe-top) + var(--offline-banner-height, 0px) + var(--space-sm))
+    var(--space-md) var(--space-sm) calc(var(--safe-left) + var(--space-sm));
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
@@ -129,4 +129,24 @@
   margin: 0;
   font: var(--text-caption);
   color: var(--color-danger);
+}
+
+/* Drapeau discret à droite d'un commentaire d'autrui. */
+.reportComment {
+  margin-left: auto;
+  align-self: flex-start;
+  color: var(--color-text-secondary);
+}
+
+/* Son propre commentaire masqué : estompé, avec le motif. */
+.comment[data-hidden] .commentText {
+  opacity: 0.6;
+}
+
+/* Un commentaire en chargement : auteur, puis deux lignes. */
+.skeletonItem {
+  display: grid;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-border);
 }

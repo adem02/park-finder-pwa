@@ -75,3 +75,31 @@ describe('InMemoryProfileGateway (démo)', () => {
     ]);
   });
 });
+
+describe('Modifier son profil', () => {
+  it('HTTP : PATCH /users/me avec seulement ce qui change, puis lit le nouveau pseudo', async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(json({ id: 'u1', username: 'camille_r', photoUrl: null }));
+
+    const result = await gatewayWith(fetchFn).updateProfile({ username: 'camille_r' });
+
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    expect(url).toBe(`${BASE}/users/me`);
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(init?.body as string)).toEqual({ username: 'camille_r' });
+    expect(result.ok && result.value).toEqual({ username: 'camille_r', photoUrl: null });
+  });
+
+  it('démo : refuse un pseudo déjà pris sans tenir compte de la casse, sinon le garde', async () => {
+    const gateway = new InMemoryProfileGateway(new InMemoryParkingStore([]), new FixedClock(NOW));
+
+    const taken = await gateway.updateProfile({ username: 'CAMILLE_R' });
+    const free = await gateway.updateProfile({ username: 'anonyme51' });
+    const profile = await gateway.getMyProfile();
+
+    expect(!taken.ok && taken.error.message).toContain('Username already taken');
+    expect(free.ok).toBe(true);
+    expect(profile.ok && profile.value.user.username).toBe('anonyme51');
+  });
+});

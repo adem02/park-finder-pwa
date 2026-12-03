@@ -1,3 +1,4 @@
+import type { ContentModeration } from '@domain/moderation/moderation';
 import { Availability } from '@domain/availability/availability';
 import { Comment } from '@domain/comment/comment';
 import { Coordinates } from '@domain/geo/coordinates';
@@ -19,7 +20,15 @@ export const ERLON = Coordinates.fromSnapshot({ latitude: 49.2577, longitude: 4.
 export const anAuthor = (username = 'camille_r'): Author =>
   Author.fromSnapshot({ id: `author-${username}`, username, photoUrl: null });
 
-export const aComment = (overrides: Partial<{ id: string; content: string; author: Author; createdAt: Date }> = {}) =>
+export const aComment = (
+  overrides: Partial<{
+    id: string;
+    content: string;
+    author: Author;
+    createdAt: Date;
+    moderation: ContentModeration | null;
+  }> = {},
+) =>
   Comment.create({
     id: 'comment-1',
     content: 'Accès facile, bien éclairé le soir.',

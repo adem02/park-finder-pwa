@@ -4,6 +4,9 @@ import { AvailabilityBadge } from '../../components/availability-badge';
 import { CheckBadgeIcon, ChevronRightIcon, ParkingIcon, ThumbUpIcon } from '../../components/icons';
 import { formatDistance } from '../../format/format-distance';
 import styles from './search.module.css';
+import { ToVerifyPill } from '../moderation/moderation-labels';
+import { PARKING_KIND_LABELS } from '../parking/parking-kind-labels';
+import { photoUrl } from '../../format/photo-url';
 
 interface ParkingRowProps {
   parking: ParkingSummary;
@@ -18,7 +21,7 @@ export function ParkingRow({ parking, now }: ParkingRowProps) {
     <Link to="/parking/$parkingId" params={{ parkingId: parking.id }} className={styles.row}>
       <span className={styles.thumb}>
         {coverPhoto ? (
-          <img src={coverPhoto} alt="" loading="lazy" decoding="async" />
+          <img src={photoUrl(coverPhoto, 'thumbnail')} alt="" loading="lazy" decoding="async" />
         ) : (
           <ParkingIcon width={28} height={28} />
         )}
@@ -32,9 +35,15 @@ export function ParkingRow({ parking, now }: ParkingRowProps) {
           now={now}
         />
         <span className={styles.rowMeta}>
+          <span>{PARKING_KIND_LABELS[parking.kind]}</span>
+          <span aria-hidden="true">·</span>
           <span>à {formatDistance(parking.distanceMeters)}</span>
           <span aria-hidden="true">·</span>
           <span>{parking.totalSpots} places</span>
+          {parking.freeConditions.pricing === 'partial' && (
+            <span className={styles.rowPartial}>Partiellement gratuit</span>
+          )}
+          {parking.isToVerify() && <ToVerifyPill />}
           {parking.isVerified() && (
             <span className={styles.rowVerified}>
               <CheckBadgeIcon width={14} height={14} />

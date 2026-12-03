@@ -1,0 +1,71 @@
+.form {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.label {
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.textarea {
+  min-height: 72px;
+  max-height: 160px;
+  padding: 10px var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: var(--text-body);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  resize: none;
+  field-sizing: content;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.counter {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.counterOver {
+  color: var(--color-danger);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font: var(--text-caption);
+}
+
+.hint {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Lien discret en bas de la fiche, distinct du bouton « Signaler la disponibilité ». */
+.reportLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  background: none;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.reportLink:hover,
+.reportLink:focus-visible {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}

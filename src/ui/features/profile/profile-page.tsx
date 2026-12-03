@@ -3,12 +3,17 @@ import type { CurrentUser } from '@domain/user/current-user';
 import type { UserProfile } from '@domain/user/user-profile';
 import { Avatar } from '../../components/avatar';
 import { Button } from '../../components/button';
-import { ChevronRightIcon, TrophyIcon } from '../../components/icons';
+import { ChevronRightIcon, ShieldIcon, TrophyIcon } from '../../components/icons';
+import { Skeleton, SkeletonGroup } from '../../components/skeleton';
 import { formatPoints, formatRank } from '../../format/format-rank';
 import { useCountUp } from '../../hooks/use-count-up';
 import { useLogout } from '../auth/use-session';
 import { nearbyErrorMessage } from '../search/messages';
+import { formatDay } from '../../format/format-date';
+import { CAPABILITY_LABELS } from '../moderation/capability-labels';
+import { ModerationPanelSection } from '../moderation/moderation-panel';
 import { DeleteAccount } from './delete-account';
+import { EditProfile } from './edit-profile';
 import { useMyProfile } from './use-profile';
 import styles from './profile.module.css';
 
@@ -31,11 +36,10 @@ export function ProfilePage({ user }: ProfilePageProps) {
           {user.email && <p className={styles.email}>{user.email}</p>}
           {profile.data && <p className={styles.levelBadge}>Niveau {profile.data.level.level}</p>}
         </div>
+        <EditProfile user={user} />
       </header>
 
-      {profile.isPending && (
-        <div className={styles.skeleton} role="status" aria-label="Chargement du profil" />
-      )}
+      {profile.isPending && <ProfileSkeleton />}
 
       {profile.isError && (
         <p className={styles.error} role="alert">
@@ -61,11 +65,70 @@ export function ProfilePage({ user }: ProfilePageProps) {
   );
 }
 
+/** La forme du profil pendant le chargement : progression, 3 compteurs, rang, badges. */
+function ProfileSkeleton() {
+  return (
+    <SkeletonGroup label="Chargement du profil">
+      <div className={styles.card}>
+        <Skeleton width="40%" height={20} />
+        <Skeleton height={10} radius="full" />
+        <Skeleton width="55%" height={14} />
+      </div>
+      <div className={styles.skeletonStats}>
+        {[0, 1, 2].map((index) => (
+          <Skeleton key={index} height={76} radius="md" />
+        ))}
+      </div>
+      <Skeleton height={64} radius="md" />
+      <div className={styles.card}>
+        <Skeleton width="30%" height={20} />
+        <Skeleton height={48} radius="md" />
+        <Skeleton height={48} radius="md" />
+      </div>
+    </SkeletonGroup>
+  );
+}
+
 function ProfileContent({ profile }: { profile: UserProfile }) {
   const { level, stats, monthlyRank } = profile;
 
   return (
     <>
+      {profile.access.hasModerationView() && (
+        <Link to="/moderation" className={`${styles.card} ${styles.rankCard}`}>
+          <ShieldIcon className={styles.teamIcon} width={28} height={28} />
+          <span className={styles.rankText}>
+            <strong>Modération</strong>
+            <span className={styles.caption}>
+              {profile.pendingReports
+                ? `${profile.pendingReports} signalement${profile.pendingReports > 1 ? 's' : ''} en attente`
+                : 'Aucun signalement en attente'}
+            </span>
+          </span>
+          <ChevronRightIcon width={18} height={18} />
+        </Link>
+      )}
+      {profile.access.role === 'admin' && profile.access.capabilities.length > 0 && (
+        <section className={styles.card} aria-labelledby="capabilities-title">
+          <h2 id="capabilities-title" className={styles.cardTitle}>
+            Mes capacités
+          </h2>
+          <ul className={styles.capabilities}>
+            {profile.access.capabilities.map((grant) => (
+              <li key={grant.name}>
+                {CAPABILITY_LABELS[grant.name]}{' '}
+                <span className={styles.caption}>
+                  {grant.expiresAt
+                    ? `jusqu’au ${formatDay(new Date(grant.expiresAt))}`
+                    : 'sans fin'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ModerationPanelSection panel={profile.moderation} />
+
       <section className={styles.card} aria-labelledby="level-title">
         <div className={styles.levelHeader}>
           <h2 id="level-title" className={styles.cardTitle}>

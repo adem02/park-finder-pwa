@@ -10,22 +10,19 @@ import { RemoveParkingPhoto } from '@application/parking/remove-parking-photo.us
 import { PreparePhoto } from '@application/parking/prepare-photo.use-case';
 import { GetLeaderboard } from '@application/profile/get-leaderboard.use-case';
 import { GetMyProfile } from '@application/profile/get-my-profile.use-case';
+import { UpdateProfile } from '@application/profile/update-profile.use-case';
 import { ReportAvailability } from '@application/availability/report-availability.use-case';
 import { ListParkingComments } from '@application/comment/list-parking-comments.use-case';
 import { PostComment } from '@application/comment/post-comment.use-case';
 import { LocateUser } from '@application/location/locate-user.use-case';
+import { WatchUserPosition } from '@application/location/watch-user-position.use-case';
 import { GetDirections } from '@application/navigation/get-directions.use-case';
 import { FindNearbyParkings } from '@application/parking/find-nearby-parkings.use-case';
 import { GetParkingDetails } from '@application/parking/get-parking-details.use-case';
-import type { AuthGateway } from '@application/ports/auth.gateway';
-import type { CommentGateway } from '@application/ports/comment.gateway';
-import type { GeolocationPort } from '@application/ports/geolocation.port';
-import type { ParkingGateway } from '@application/ports/parking.gateway';
-import type { ProfileGateway } from '@application/ports/profile.gateway';
-import type { SessionExpiryPort } from '@application/ports/session-expiry.port';
-import type { VoteGateway } from '@application/ports/vote.gateway';
+import { ReportProblem } from '@application/report/report-problem.use-case';
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { BrowserGeolocation } from '@infrastructure/browser/browser-geolocation';
+import { StartupProfileCache } from '@infrastructure/http/startup-profile-cache';
 import { CanvasPhotoProcessor } from '@infrastructure/browser/canvas-photo-processor';
 import { UniversalDirections } from '@infrastructure/browser/universal-directions';
 import { HttpAuthGateway } from '@infrastructure/http/http-auth.gateway';
@@ -34,72 +31,71 @@ import { HttpCommentGateway } from '@infrastructure/http/http-comment.gateway';
 import { HttpParkingGateway } from '@infrastructure/http/http-parking.gateway';
 import { HttpProfileGateway } from '@infrastructure/http/http-profile.gateway';
 import { HttpVoteGateway } from '@infrastructure/http/http-vote.gateway';
-import { FakeGeolocation } from '@infrastructure/in-memory/fake-geolocation';
-import {
-  DEMO_ACCOUNT,
-  InMemoryAuthGateway,
-  neverExpires,
-} from '@infrastructure/in-memory/in-memory-auth.gateway';
-import { InMemoryCommentGateway } from '@infrastructure/in-memory/in-memory-comment.gateway';
-import { InMemoryParkingGateway } from '@infrastructure/in-memory/in-memory-parking.gateway';
-import { InMemoryProfileGateway } from '@infrastructure/in-memory/in-memory-profile.gateway';
-import { InMemoryVoteGateway } from '@infrastructure/in-memory/in-memory-vote.gateway';
-import {
-  REIMS_DEMO_POSITION,
-  createReimsDemoStore,
-} from '@infrastructure/in-memory/reims-demo-parkings';
+import { HttpProblemReportGateway } from '@infrastructure/http/http-problem-report.gateway';
 import { SystemClock } from '@infrastructure/time/system-clock';
 import type { AppContainer } from '@ui/app/app-container';
 import type { Env } from './env';
-
-interface Gateways {
-  readonly auth: AuthGateway;
-  readonly sessionExpiry: SessionExpiryPort;
-  readonly parkings: ParkingGateway;
-  readonly profiles: ProfileGateway;
-  readonly votes: VoteGateway;
-  readonly comments: CommentGateway;
-  readonly geolocation: GeolocationPort;
-}
+import type { Gateways } from './gateways';
+import {
+  GetParkingModeration,
+  ListReportQueue,
+  DismissReports,
+  ModerateContent,
+  UndoModeration,
+  SanctionPerson,
+  LiftSanction,
+  GetUserSanctions,
+  ListActiveMutes,
+  ListModerationLog,
+} from '@application/moderation/team-moderation.use-cases';
+import {
+  AppointTeamMember,
+  ListTeam,
+  RemoveTeamMember,
+  SearchPeople,
+  UpdateCapabilities,
+} from '@application/moderation/team-management.use-cases';
+import { HttpTeamGateway } from '@infrastructure/http/http-team.gateway';
+import { HttpModerationGateway } from '@infrastructure/http/http-moderation.gateway';
 
 /**
  * Composition root : le seul endroit qui connaît les implémentations concrètes.
  * En démo, les parkings de Reims sont en mémoire et l'utilisateur est placé au centre de Reims.
  */
-export function createContainer(env: Env): AppContainer {
+export async function createContainer(env: Env): Promise<AppContainer> {
   const clock = new SystemClock();
 
   let gateways: Gateways;
+  let demoAccount: AppContainer['demoAccount'];
   if (env.dataSource === 'api') {
     const session = new HttpSession({ baseUrl: env.apiUrl });
+    const startupProfile = new StartupProfileCache();
     const { http } = session;
     gateways = {
-      auth: new HttpAuthGateway(session),
+      auth: new HttpAuthGateway(session, undefined, startupProfile),
       sessionExpiry: session.expiry,
       parkings: new HttpParkingGateway(http),
-      profiles: new HttpProfileGateway(http),
+      profiles: new HttpProfileGateway(http, startupProfile),
       votes: new HttpVoteGateway(http),
       comments: new HttpCommentGateway(http),
+      problemReports: new HttpProblemReportGateway(http),
+      moderation: new HttpModerationGateway(http),
+      team: new HttpTeamGateway(http),
       geolocation: new BrowserGeolocation(),
     };
   } else {
-    const store = createReimsDemoStore(clock.now());
-    gateways = {
-      auth: new InMemoryAuthGateway(),
-      sessionExpiry: neverExpires,
-      parkings: new InMemoryParkingGateway(store, clock),
-      profiles: new InMemoryProfileGateway(store, clock, DEMO_ACCOUNT.email),
-      votes: new InMemoryVoteGateway(store),
-      comments: new InMemoryCommentGateway(store, clock),
-      geolocation: FakeGeolocation.at(REIMS_DEMO_POSITION),
-    };
+    // Démo : les passerelles en mémoire et les parkings de Reims, chargés seulement ici. Un build
+    // branché sur l'API ne les télécharge jamais (audit Slow 4G, lot 2).
+    const demo = await import('./demo-gateways');
+    gateways = demo.createDemoGateways(clock);
+    demoAccount = demo.DEMO_ACCOUNT;
   }
 
   return {
     clock,
     dataSource: env.dataSource,
     sessionExpiry: gateways.sessionExpiry,
-    demoAccount: env.dataSource === 'demo' ? DEMO_ACCOUNT : undefined,
+    demoAccount,
     googleSignInUrl:
       env.dataSource === 'api' ? new URL('/auth/google', env.apiUrl).toString() : undefined,
     useCases: {
@@ -115,14 +111,32 @@ export function createContainer(env: Env): AppContainer {
       addParkingPhotos: new AddParkingPhotos(gateways.parkings),
       removeParkingPhoto: new RemoveParkingPhoto(gateways.parkings),
       getMyProfile: new GetMyProfile(gateways.profiles),
+      updateProfile: new UpdateProfile(gateways.profiles),
       getLeaderboard: new GetLeaderboard(gateways.profiles, clock),
       preparePhoto: new PreparePhoto(new CanvasPhotoProcessor()),
       reportAvailability: new ReportAvailability(gateways.parkings, clock),
       toggleVote: new ToggleVote(gateways.votes),
       listParkingComments: new ListParkingComments(gateways.comments),
       postComment: new PostComment(gateways.comments),
+      reportProblem: new ReportProblem(gateways.problemReports),
+      getParkingModeration: new GetParkingModeration(gateways.moderation),
+      listReportQueue: new ListReportQueue(gateways.moderation),
+      dismissReports: new DismissReports(gateways.moderation),
+      moderateContent: new ModerateContent(gateways.moderation),
+      undoModeration: new UndoModeration(gateways.moderation),
+      sanctionPerson: new SanctionPerson(gateways.moderation),
+      liftSanction: new LiftSanction(gateways.moderation),
+      getUserSanctions: new GetUserSanctions(gateways.moderation),
+      listActiveMutes: new ListActiveMutes(gateways.moderation),
+      listModerationLog: new ListModerationLog(gateways.moderation),
+      listTeam: new ListTeam(gateways.team),
+      searchPeople: new SearchPeople(gateways.team),
+      appointTeamMember: new AppointTeamMember(gateways.team),
+      removeTeamMember: new RemoveTeamMember(gateways.team),
+      updateCapabilities: new UpdateCapabilities(gateways.team),
       getDirections: new GetDirections(new UniversalDirections()),
       locateUser: new LocateUser(gateways.geolocation),
+      watchUserPosition: new WatchUserPosition(gateways.geolocation),
     },
   };
 }

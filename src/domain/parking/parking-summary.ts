@@ -5,6 +5,8 @@ import {
 } from '../availability/availability';
 import { Coordinates, type CoordinatesSnapshot } from '../geo/coordinates';
 import { ParkingScore } from '../vote/parking-score';
+import { DEFAULT_PARKING_KIND, type ParkingKind } from './parking-kind';
+import { TOTALLY_FREE, type FreeConditions } from './free-conditions';
 import type { PinState } from './pin-state';
 
 export type ParkingId = string;
@@ -19,6 +21,12 @@ export interface ParkingSummaryProps {
   readonly availability: Availability;
   readonly score: ParkingScore;
   readonly createdAt: Date;
+  /** Marqué « à vérifier » par l'équipe : pastille dans la liste. */
+  readonly toVerify?: boolean;
+  /** Parking ou places en rue ; absent : parking. */
+  readonly kind?: ParkingKind;
+  /** Totalement ou partiellement gratuit ; absent : totalement gratuit. */
+  readonly freeConditions?: FreeConditions;
 }
 
 /** Forme sérialisable, stockée dans le cache TanStack Query (et sa persistance hors ligne). */
@@ -33,6 +41,9 @@ export interface ParkingSummarySnapshot {
   readonly upvotes: number;
   readonly downvotes: number;
   readonly createdAt: string;
+  readonly toVerify?: boolean;
+  readonly kind?: ParkingKind;
+  readonly freeConditions?: FreeConditions;
 }
 
 /** Un parking tel qu'il apparaît dans une recherche à proximité (carte, liste). */
@@ -54,6 +65,9 @@ export class ParkingSummary {
       availability: Availability.fromSnapshot(snapshot.availability),
       score: ParkingScore.of(snapshot.upvotes, snapshot.downvotes),
       createdAt: new Date(snapshot.createdAt),
+      toVerify: snapshot.toVerify ?? false,
+      kind: snapshot.kind ?? DEFAULT_PARKING_KIND,
+      freeConditions: snapshot.freeConditions ?? TOTALLY_FREE,
     });
   }
 
@@ -69,12 +83,25 @@ export class ParkingSummary {
     return this.props.totalSpots;
   }
 
+  get kind(): ParkingKind {
+    return this.props.kind ?? DEFAULT_PARKING_KIND;
+  }
+
+  get freeConditions(): FreeConditions {
+    return this.props.freeConditions ?? TOTALLY_FREE;
+  }
+
   get coordinates(): Coordinates {
     return this.props.coordinates;
   }
 
   get distanceMeters(): number {
     return this.props.distanceMeters;
+  }
+
+  /** Marqué « à vérifier » : il reste dans la liste, avec une pastille. */
+  isToVerify(): boolean {
+    return this.props.toVerify ?? false;
   }
 
   get coverPhoto(): string | null {
@@ -127,6 +154,9 @@ export class ParkingSummary {
       upvotes: props.score.upvotes,
       downvotes: props.score.downvotes,
       createdAt: props.createdAt.toISOString(),
+      toVerify: props.toVerify ?? false,
+      kind: props.kind ?? DEFAULT_PARKING_KIND,
+      freeConditions: props.freeConditions ?? TOTALLY_FREE,
     };
   }
 }

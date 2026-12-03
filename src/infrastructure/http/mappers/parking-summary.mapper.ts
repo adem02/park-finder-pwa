@@ -5,6 +5,7 @@ import { err, ok, type Result } from '@domain/shared/result';
 import { ParkingScore } from '@domain/vote/parking-score';
 import type { ParkingItemDto } from '../dto/find-nearby-parkings.dto';
 import { SharedMapper } from './shared.mapper';
+import { toFreeConditions } from '../dto/shared.dto';
 
 export class ParkingSummaryMapper {
   static toDomain(dto: ParkingItemDto): Result<ParkingSummary, InvalidResponseError> {
@@ -24,6 +25,9 @@ export class ParkingSummaryMapper {
         availability: SharedMapper.toAvailability(dto.availability),
         score: ParkingScore.of(dto.votes.upvotes, dto.votes.downvotes),
         createdAt: new Date(dto.createdAt),
+        toVerify: dto.toVerify ?? false,
+        kind: dto.kind,
+        freeConditions: toFreeConditions(dto.pricing, dto.freeConditions),
       }),
     );
   }

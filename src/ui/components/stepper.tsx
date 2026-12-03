@@ -8,10 +8,24 @@ interface StepperProps {
   min: number;
   max: number;
   onChange: (value: number) => void;
+  /** Pas des boutons − et + (1 par défaut). */
+  step?: number;
+  /** Libellés des boutons pour les lecteurs d'écran (par défaut : des places). */
+  decrementLabel?: string;
+  incrementLabel?: string;
 }
 
 /** Stepper numérique du DS : « − valeur + », saisie directe possible. */
-export function Stepper({ label, value, min, max, onChange }: StepperProps) {
+export function Stepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  step = 1,
+  decrementLabel = 'Retirer une place',
+  incrementLabel = 'Ajouter une place',
+}: StepperProps) {
   const inputId = useId();
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
 
@@ -24,9 +38,9 @@ export function Stepper({ label, value, min, max, onChange }: StepperProps) {
         <button
           type="button"
           className={styles.step}
-          aria-label="Retirer une place"
+          aria-label={decrementLabel}
           disabled={value <= min}
-          onClick={() => onChange(clamp(value - 1))}
+          onClick={() => onChange(clamp(value - step))}
         >
           <MinusIcon />
         </button>
@@ -46,9 +60,9 @@ export function Stepper({ label, value, min, max, onChange }: StepperProps) {
         <button
           type="button"
           className={styles.step}
-          aria-label="Ajouter une place"
+          aria-label={incrementLabel}
           disabled={value >= max}
-          onClick={() => onChange(clamp(value + 1))}
+          onClick={() => onChange(clamp(value + step))}
         >
           <PlusIcon />
         </button>

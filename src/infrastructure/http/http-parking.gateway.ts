@@ -79,6 +79,20 @@ export class HttpParkingGateway implements ParkingGateway {
     const form = new FormData();
     form.append('name', parking.name);
     form.append('totalSpots', String(parking.totalSpots));
+    form.append('kind', parking.kind);
+    // Multipart : des chaînes ; les créneaux en JSON. Rien de plus pour un lieu totalement gratuit.
+    const conditions = parking.freeConditions;
+    form.append('pricing', conditions.pricing);
+    if (conditions.freeFirstMinutes !== null) {
+      form.append('freeFirstMinutes', String(conditions.freeFirstMinutes));
+    }
+    if (conditions.maxStayMinutes !== null) {
+      form.append('maxStayMinutes', String(conditions.maxStayMinutes));
+      form.append('discRequired', String(conditions.discRequired));
+    }
+    if (conditions.freeWindows.length > 0) {
+      form.append('freeWindows', JSON.stringify(conditions.freeWindows));
+    }
     form.append('coordinates', JSON.stringify(parking.coordinates.toSnapshot()));
     for (const photo of photos) form.append('photos', photo.blob, photo.fileName);
 
@@ -92,7 +106,10 @@ export class HttpParkingGateway implements ParkingGateway {
     return ok(parsed.data.id);
   }
 
-  async addPhotos(id: ParkingId, photos: readonly PreparedPhoto[]): Promise<Result<void, GatewayError>> {
+  async addPhotos(
+    id: ParkingId,
+    photos: readonly PreparedPhoto[],
+  ): Promise<Result<void, GatewayError>> {
     const form = new FormData();
     for (const photo of photos) form.append('photos', photo.blob, photo.fileName);
     const response = await this.http.postForm(Endpoints.parkings.photos(id), form, {

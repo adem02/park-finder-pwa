@@ -6,6 +6,7 @@ import {
 import { SpotCount, type InvalidReportError } from '../availability/spot-count';
 import { Comment, type CommentSnapshot } from '../comment/comment';
 import { Coordinates, type CoordinatesSnapshot } from '../geo/coordinates';
+import type { ParkingVerification } from '../moderation/moderation';
 import type { Result } from '../shared/result';
 import { Author, type AuthorSnapshot } from '../user/author';
 import { ParkingVotes, type ParkingVotesSnapshot } from '../vote/parking-votes';
@@ -13,6 +14,8 @@ import { PARKING_MAX_PHOTOS } from './new-parking';
 import type { ParkingPhoto } from './parking-photo';
 import type { ParkingId } from './parking-summary';
 import type { PinState } from './pin-state';
+import { DEFAULT_PARKING_KIND, type ParkingKind } from './parking-kind';
+import { TOTALLY_FREE, type FreeConditions } from './free-conditions';
 
 /** Nombre de commentaires montrés sur la page détail (docs/decisions.md). */
 export const RECENT_COMMENTS_COUNT = 3;
@@ -28,6 +31,12 @@ export interface ParkingDetailsProps {
   readonly votes: ParkingVotes;
   readonly recentComments: readonly Comment[];
   readonly createdAt: Date;
+  /** Marqué « à vérifier » par l'équipe (bandeau pour tous) ; absent : non. */
+  readonly verification?: ParkingVerification | null;
+  /** Parking ou places en rue ; absent : parking. */
+  readonly kind?: ParkingKind;
+  /** Totalement ou partiellement gratuit ; absent : totalement gratuit. */
+  readonly freeConditions?: FreeConditions;
 }
 
 export interface ParkingDetailsSnapshot {
@@ -41,6 +50,9 @@ export interface ParkingDetailsSnapshot {
   readonly votes: ParkingVotesSnapshot;
   readonly recentComments: readonly CommentSnapshot[];
   readonly createdAt: string;
+  readonly verification?: ParkingVerification | null;
+  readonly kind?: ParkingKind;
+  readonly freeConditions?: FreeConditions;
 }
 
 /** Un parking vu en détail : photos, auteur, votes de l'utilisateur, derniers commentaires. */
@@ -63,6 +75,9 @@ export class ParkingDetails {
       votes: ParkingVotes.fromSnapshot(snapshot.votes),
       recentComments: snapshot.recentComments.map((comment) => Comment.fromSnapshot(comment)),
       createdAt: new Date(snapshot.createdAt),
+      verification: snapshot.verification ?? null,
+      kind: snapshot.kind ?? DEFAULT_PARKING_KIND,
+      freeConditions: snapshot.freeConditions ?? TOTALLY_FREE,
     });
   }
 
@@ -84,7 +99,9 @@ export class ParkingDetails {
 
   /** Places libres pour de nouvelles photos (3 au plus par parking). */
   get remainingPhotoSlots(): number {
-    return Math.max(0, PARKING_MAX_PHOTOS - this.props.photos.length);
+    // Seules les photos visibles comptent, comme côté API : l'auteur reçoit aussi sa photo masquée.
+    const visible = this.props.photos.filter((photo) => !photo.moderation).length;
+    return Math.max(0, PARKING_MAX_PHOTOS - visible);
   }
 
   get coordinates(): Coordinates {
@@ -105,6 +122,19 @@ export class ParkingDetails {
 
   get recentComments(): readonly Comment[] {
     return this.props.recentComments;
+  }
+
+  /** « À vérifier » : le parking reste affiché, avec le motif et la note pour tous. */
+  get kind(): ParkingKind {
+    return this.props.kind ?? DEFAULT_PARKING_KIND;
+  }
+
+  get freeConditions(): FreeConditions {
+    return this.props.freeConditions ?? TOTALLY_FREE;
+  }
+
+  get verification(): ParkingVerification | null {
+    return this.props.verification ?? null;
   }
 
   isVerified(): boolean {
@@ -151,6 +181,9 @@ export class ParkingDetails {
       votes: props.votes.toSnapshot(),
       recentComments: props.recentComments.map((comment) => comment.toSnapshot()),
       createdAt: props.createdAt.toISOString(),
+      verification: props.verification ?? null,
+      kind: props.kind ?? DEFAULT_PARKING_KIND,
+      freeConditions: props.freeConditions ?? TOTALLY_FREE,
     };
   }
 }

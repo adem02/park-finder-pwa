@@ -24,6 +24,39 @@ const gatewayWith = (fetchFn: typeof fetch) =>
   new HttpParkingGateway(new FetchHttpClient({ baseUrl: BASE, fetchFn, isOnline: () => true }));
 
 describe('HttpParkingGateway.add', () => {
+  it('envoie les conditions d’un lieu partiellement gratuit en champs multipart', async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ id: 'p1' }), { status: 201 }));
+    const draft = NewParking.create({
+      name: 'Rue de Vesle',
+      totalSpots: 12,
+      kind: 'street',
+      latitude: 49.2627,
+      longitude: 4.0287,
+      photoCount: 0,
+      freeConditions: {
+        pricing: 'partial',
+        freeFirstMinutes: null,
+        maxStayMinutes: 120,
+        discRequired: true,
+        freeWindows: [{ days: ['su'], from: '00:00', to: '23:59' }],
+      },
+    });
+    if (!draft.ok) throw draft.error;
+
+    await gatewayWith(fetchFn).add(draft.value, []);
+
+    const form = fetchFn.mock.calls[0]?.[1]?.body as FormData;
+    expect(form.get('pricing')).toBe('partial');
+    expect(form.get('freeFirstMinutes')).toBeNull();
+    expect(form.get('maxStayMinutes')).toBe('120');
+    expect(form.get('discRequired')).toBe('true');
+    expect(JSON.parse(form.get('freeWindows') as string)).toEqual([
+      { days: ['su'], from: '00:00', to: '23:59' },
+    ]);
+  });
+
   it('envoie un multipart au format de NewParkingInputDto et rend l’identifiant', async () => {
     const fetchFn = vi
       .fn<typeof fetch>()
@@ -40,6 +73,10 @@ describe('HttpParkingGateway.add', () => {
     const form = init?.body as FormData;
     expect(form.get('name')).toBe('Parking de la gare');
     expect(form.get('totalSpots')).toBe('25');
+    expect(form.get('kind')).toBe('parking');
+    // Totalement gratuit : aucune condition envoyée.
+    expect(form.get('pricing')).toBe('free');
+    expect(form.get('freeWindows')).toBeNull();
     expect(JSON.parse(form.get('coordinates') as string)).toEqual({ latitude: 49.2627, longitude: 4.0287 });
     expect((form.getAll('photos')[0] as File).name).toBe('entree.jpg');
   });

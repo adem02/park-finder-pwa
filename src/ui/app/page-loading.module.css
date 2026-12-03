@@ -1,0 +1,3 @@
+.page {
+  padding: calc(var(--safe-top) + var(--space-md)) var(--space-md) var(--space-lg);
+}

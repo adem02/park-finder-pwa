@@ -21,6 +21,7 @@ import { RemoveParkingPhoto } from '@application/parking/remove-parking-photo.us
 import { PreparePhoto } from '@application/parking/prepare-photo.use-case';
 import { GetLeaderboard } from '@application/profile/get-leaderboard.use-case';
 import { GetMyProfile } from '@application/profile/get-my-profile.use-case';
+import { UpdateProfile } from '@application/profile/update-profile.use-case';
 import { ReportAvailability } from '@application/availability/report-availability.use-case';
 import { ListParkingComments } from '@application/comment/list-parking-comments.use-case';
 import { PostComment } from '@application/comment/post-comment.use-case';
@@ -31,6 +32,7 @@ import { GetParkingDetails } from '@application/parking/get-parking-details.use-
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { UniversalDirections } from '@infrastructure/browser/universal-directions';
 import { FakeGeolocation } from '@infrastructure/in-memory/fake-geolocation';
+import { WatchUserPosition } from '@application/location/watch-user-position.use-case';
 import {
   DEMO_ACCOUNT,
   InMemoryAuthGateway,
@@ -44,12 +46,35 @@ import {
   type DemoParkingRecord,
 } from '@infrastructure/in-memory/in-memory-parking.store';
 import { InMemoryVoteGateway } from '@infrastructure/in-memory/in-memory-vote.gateway';
+import { InMemoryProblemReportGateway } from '@infrastructure/in-memory/in-memory-problem-report.gateway';
+import { ReportProblem } from '@application/report/report-problem.use-case';
 import { FixedClock } from '@infrastructure/time/system-clock';
 import type { AppContainer } from '@ui/app/app-container';
 import { ContainerProvider } from '@ui/app/container-context';
 import { ToastProvider } from '@ui/components/toast';
 import { FakePhotoProcessor } from './fake-photo-processor';
 import { ERLON, NOW } from './parking.builder';
+import {
+  GetParkingModeration,
+  ListReportQueue,
+  DismissReports,
+  ModerateContent,
+  UndoModeration,
+  SanctionPerson,
+  LiftSanction,
+  GetUserSanctions,
+  ListActiveMutes,
+  ListModerationLog,
+} from '@application/moderation/team-moderation.use-cases';
+import { InMemoryModerationGateway } from '@infrastructure/in-memory/in-memory-moderation.gateway';
+import { InMemoryTeamGateway } from '@infrastructure/in-memory/in-memory-team.gateway';
+import {
+  AppointTeamMember,
+  ListTeam,
+  RemoveTeamMember,
+  SearchPeople,
+  UpdateCapabilities,
+} from '@application/moderation/team-management.use-cases';
 
 /** Container de test : vrais use cases, gateways en mémoire, heure figée. */
 export function createTestContainer(
@@ -60,9 +85,13 @@ export function createTestContainer(
   const auth = new InMemoryAuthGateway({ signedIn: options.signedIn });
   const photos = new FakePhotoProcessor();
   const store = new InMemoryParkingStore(records);
+  const geolocation = FakeGeolocation.at(ERLON);
   const profiles = new InMemoryProfileGateway(store, clock, DEMO_ACCOUNT.email);
   const parkings = new InMemoryParkingGateway(store, clock);
   const comments = new InMemoryCommentGateway(store, clock);
+  const problemReports = new InMemoryProblemReportGateway(store);
+  const moderation = new InMemoryModerationGateway(store, clock);
+  const team = new InMemoryTeamGateway(store, clock);
 
   const container: AppContainer = {
     clock,
@@ -82,17 +111,35 @@ export function createTestContainer(
       addParkingPhotos: new AddParkingPhotos(parkings),
       removeParkingPhoto: new RemoveParkingPhoto(parkings),
       getMyProfile: new GetMyProfile(profiles),
+      updateProfile: new UpdateProfile(profiles),
       getLeaderboard: new GetLeaderboard(profiles, clock),
       preparePhoto: new PreparePhoto(photos),
       reportAvailability: new ReportAvailability(parkings, clock),
       toggleVote: new ToggleVote(new InMemoryVoteGateway(store)),
       listParkingComments: new ListParkingComments(comments),
       postComment: new PostComment(comments),
+      reportProblem: new ReportProblem(problemReports),
+      getParkingModeration: new GetParkingModeration(moderation),
+      listReportQueue: new ListReportQueue(moderation),
+      dismissReports: new DismissReports(moderation),
+      moderateContent: new ModerateContent(moderation),
+      undoModeration: new UndoModeration(moderation),
+      sanctionPerson: new SanctionPerson(moderation),
+      liftSanction: new LiftSanction(moderation),
+      getUserSanctions: new GetUserSanctions(moderation),
+      listActiveMutes: new ListActiveMutes(moderation),
+      listModerationLog: new ListModerationLog(moderation),
+      listTeam: new ListTeam(team),
+      searchPeople: new SearchPeople(team),
+      appointTeamMember: new AppointTeamMember(team),
+      removeTeamMember: new RemoveTeamMember(team),
+      updateCapabilities: new UpdateCapabilities(team),
       getDirections: new GetDirections(new UniversalDirections('Linux')),
-      locateUser: new LocateUser(FakeGeolocation.at(ERLON)),
+      locateUser: new LocateUser(geolocation),
+      watchUserPosition: new WatchUserPosition(geolocation),
     },
   };
-  return { container, store, clock, auth, photos };
+  return { container, store, clock, auth, photos, problemReports, geolocation };
 }
 
 /** Rend un écran avec tout ce dont il a besoin : container, cache, toasts, routeur en mémoire. */

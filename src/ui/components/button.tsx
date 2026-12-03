@@ -3,6 +3,8 @@ import styles from './button.module.css';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /** `sm` : bouton compact (barres d'outils de la console). */
+  size?: 'md' | 'sm';
   block?: boolean;
   loading?: boolean;
   icon?: ReactNode;
@@ -11,6 +13,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   block = false,
   loading = false,
   icon,
@@ -25,7 +28,13 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={[styles.button, styles[variant], block && styles.block, className]
+      className={[
+        styles.button,
+        styles[variant],
+        size === 'sm' && styles.sm,
+        block && styles.block,
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
       {...rest}

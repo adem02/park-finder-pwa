@@ -1,12 +1,14 @@
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   NetworkError,
   NotFoundError,
   UnauthorizedError,
 } from '@application/errors/gateway.errors';
 import { InvalidReportError } from '@domain/availability/spot-count';
 import { InvalidCommentContentError } from '@domain/comment/comment-content';
+import { InvalidProblemReportError, PROBLEM_DETAILS_MAX_LENGTH } from '@domain/report/problem-report';
 
 /** Message lisible pour une erreur de la page détail (chargement, signalement, commentaire). */
 export function parkingErrorMessage(error: Error): string {
@@ -25,6 +27,14 @@ export function parkingErrorMessage(error: Error): string {
       ? 'Écrivez quelque chose avant de publier.'
       : 'Votre commentaire est trop long (500 caractères maximum).';
   }
+  if (error instanceof InvalidProblemReportError) {
+    if (error.reason === 'details-required') return 'Précisez le problème quand vous choisissez « Autre ».';
+    if (error.reason === 'details-too-long') {
+      return `Votre précision est trop longue (${PROBLEM_DETAILS_MAX_LENGTH} caractères maximum).`;
+    }
+    return 'Choisissez un motif dans la liste.';
+  }
+  if (error instanceof ForbiddenError) return 'Vous ne pouvez pas faire cela sur votre propre contenu.';
   if (error instanceof BadRequestError || error instanceof ConflictError) return error.details;
   return 'Une erreur inattendue est survenue. Réessayez.';
 }

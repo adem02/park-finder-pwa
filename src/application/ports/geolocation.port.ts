@@ -10,6 +10,14 @@ export class GeolocationError extends Error {
   }
 }
 
+/** Arrête le suivi de la position. */
+export type StopWatching = () => void;
+
 export interface GeolocationPort {
   currentPosition(): Promise<Result<Coordinates, GeolocationError>>;
+  /** Suit la position (le point qui bouge avec la personne) jusqu'à l'appel du retour. */
+  watch(
+    onPosition: (position: Coordinates) => void,
+    onError: (error: GeolocationError) => void,
+  ): StopWatching;
 }

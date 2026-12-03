@@ -98,7 +98,8 @@
   align-items: center;
   gap: var(--space-sm);
   padding: calc(var(--safe-top) + var(--offline-banner-height, 0px) + var(--space-md))
-    calc(var(--safe-right) + var(--space-md)) var(--space-sm) calc(var(--safe-left) + var(--space-md));
+    calc(var(--safe-right) + var(--space-md)) var(--space-sm)
+    calc(var(--safe-left) + var(--space-md));
   background: color-mix(in srgb, var(--color-background) 92%, transparent);
   backdrop-filter: blur(8px);
 }
@@ -169,15 +170,6 @@
 
 .results[data-stale] {
   opacity: 0.55;
-}
-
-.skeleton {
-  height: 96px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(90deg, var(--color-border) 0%, var(--color-surface) 50%, var(--color-border) 100%)
-    0 0 / 200% 100%;
-  animation: shimmer 1.2s linear infinite;
-  opacity: 0.6;
 }
 
 /* ---------- Ligne de résultat ---------- */
@@ -300,8 +292,11 @@
   margin-top: var(--space-sm);
 }
 
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
+/* Lieu partiellement gratuit : une pastille, le détail est sur la fiche. */
+.rowPartial {
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-full);
+  font: var(--text-badge);
+  color: #b45309;
+  background: color-mix(in srgb, var(--color-warning) 15%, var(--color-surface));
 }

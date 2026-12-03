@@ -5,6 +5,8 @@ import { ChevronRightIcon, CheckBadgeIcon, CloseIcon } from '../../components/ic
 import { IconButton } from '../../components/icon-button';
 import { formatDistance } from '../../format/format-distance';
 import styles from './parking-preview-card.module.css';
+import { PARKING_KIND_LABELS } from '../parking/parking-kind-labels';
+import { summarizeFreeConditions } from '@domain/parking/free-conditions';
 
 interface ParkingPreviewCardProps {
   parking: ParkingSummary;
@@ -37,8 +39,12 @@ export function ParkingPreviewCard({ parking, now, onClose }: ParkingPreviewCard
       />
 
       <p className={styles.meta}>
-        {parking.totalSpots} places au total · à {formatDistance(parking.distanceMeters)}
+        {PARKING_KIND_LABELS[parking.kind]} · {parking.totalSpots} places · à{' '}
+        {formatDistance(parking.distanceMeters)}
       </p>
+      {parking.freeConditions.pricing === 'partial' && (
+        <p className={styles.meta}>{summarizeFreeConditions(parking.freeConditions)}</p>
+      )}
 
       <Link
         to="/parking/$parkingId"

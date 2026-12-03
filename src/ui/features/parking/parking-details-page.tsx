@@ -2,16 +2,19 @@ import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { NotFoundError } from '@application/errors/gateway.errors';
 import type { ParkingId } from '@domain/parking/parking-summary';
+import type { ProblemReportTarget } from '@domain/report/problem-report';
 import { useUseCases } from '../../app/container-context';
 import { AvailabilityBadge } from '../../components/availability-badge';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
+import { Skeleton, SkeletonGroup } from '../../components/skeleton';
 import {
   ChatIcon,
   CheckBadgeIcon,
   ChevronRightIcon,
   FlagIcon,
   NavigateIcon,
+  ShieldIcon,
 } from '../../components/icons';
 import { useToast } from '../../components/toast';
 import { formatDistance } from '../../format/format-distance';
@@ -24,13 +27,20 @@ import { DeleteParking } from './delete-parking';
 import { DirectionsSheet } from './directions-sheet';
 import { parkingErrorMessage } from './messages';
 import { PhotosCarousel } from './photos-carousel';
+import { ProblemReportSheet } from './problem-report-sheet';
 import { ReportSheet } from './report-sheet';
 import { useParkingDetails } from './use-parking-details';
 import { useReportAvailability } from './use-report-availability';
 import { useToggleVote } from './use-toggle-vote';
 import { VoteButtons } from './vote-buttons';
 import commentStyles from './comments.module.css';
+import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
+import { VerificationBanner } from '../moderation/moderation-labels';
+import { ReportedPill, TeamDecisionNotice } from '../moderation/team-sheets';
+import { PRICING_LABELS, summarizeFreeConditions } from '@domain/parking/free-conditions';
+import { PARKING_KIND_LABELS } from './parking-kind-labels';
+import { useTeamView, type TeamContentView } from '../moderation/use-team-view';
 
 export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const { getDirections } = useUseCases();
@@ -42,11 +52,15 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const report = useReportAvailability();
   const session = useSession();
   const [sheet, setSheet] = useState<'report' | 'directions' | null>(null);
+  const [problemTarget, setProblemTarget] = useState<ProblemReportTarget | null>(null);
+  const team = useTeamView(parkingId);
 
   const parking = details.data;
   const directions = useMemo(
     () =>
-      parking ? getDirections.execute({ destination: parking.coordinates, label: parking.name }) : [],
+      parking
+        ? getDirections.execute({ destination: parking.coordinates, label: parking.name })
+        : [],
     [getDirections, parking],
   );
 
@@ -56,11 +70,15 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         <div className={styles.headerBar}>
           <BackButton />
         </div>
-        <div className={styles.skeletonPhoto} />
-        <div className={styles.body} role="status" aria-label="Chargement du parking">
-          <div className={styles.skeletonLine} />
-          <div className={styles.skeletonLineShort} />
-        </div>
+        <SkeletonGroup label="Chargement du parking">
+          <Skeleton height={200} radius="none" />
+          <div className={styles.body}>
+            <Skeleton width="70%" height={24} />
+            <Skeleton width="45%" height={16} />
+            <Skeleton height={56} radius="md" />
+            <Skeleton height={96} radius="md" />
+          </div>
+        </SkeletonGroup>
       </main>
     );
   }
@@ -69,7 +87,9 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
     const isMissing = details.error instanceof NotFoundError;
     return (
       <main className={styles.state}>
-        <h1 className={styles.stateTitle}>{isMissing ? 'Parking introuvable' : 'Chargement impossible'}</h1>
+        <h1 className={styles.stateTitle}>
+          {isMissing ? 'Parking introuvable' : 'Chargement impossible'}
+        </h1>
         <p className={styles.stateText}>
           {details.error ? parkingErrorMessage(details.error) : 'Une erreur est survenue.'}
         </p>
@@ -83,6 +103,12 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
       </main>
     );
   }
+
+  // « Signaler un problème » : jamais sur son propre contenu (docs/moderation-domain.md, section 6).
+  const me = session.data?.id;
+  const isOthers = (authorId: string) => me !== undefined && me !== authorId;
+
+  const parkingTeam = team.viewOf({ kind: 'parking', id: parking.id });
 
   const distance =
     location.data?.source === 'device'
@@ -108,7 +134,17 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         <BackButton />
       </div>
 
-      <PhotosCarousel parkingId={parking.id} photos={parking.photos} name={parking.name} />
+      <PhotosCarousel
+        parkingId={parking.id}
+        photos={parking.photos}
+        name={parking.name}
+        onReport={
+          me === undefined
+            ? undefined
+            : (photoId) => setProblemTarget({ kind: 'photo', parkingId: parking.id, photoId })
+        }
+        teamViewOf={(photoId) => team.viewOf({ kind: 'photo', id: photoId })}
+      />
 
       <div className={styles.body}>
         <AddPhotos parking={parking} />
@@ -123,13 +159,22 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
               </span>
             )}
             {distance !== null && <span className={styles.tag}>à {formatDistance(distance)}</span>}
-            <span className={styles.tag}>Gratuit</span>
+            <span className={styles.tag}>{PARKING_KIND_LABELS[parking.kind]}</span>
+            <span className={styles.tag}>{PRICING_LABELS[parking.freeConditions.pricing]}</span>
           </div>
+          {parking.freeConditions.pricing === 'partial' && (
+            <p className={styles.freeConditions}>
+              {summarizeFreeConditions(parking.freeConditions)}
+            </p>
+          )}
           <p className={styles.meta}>
             {parking.totalSpots} place{parking.totalSpots > 1 ? 's' : ''} au total · ajouté par{' '}
             {parking.addedBy.username}
           </p>
         </header>
+
+        {parking.verification && <VerificationBanner verification={parking.verification} />}
+        {parkingTeam && <ParkingTeamBar view={parkingTeam} />}
 
         <section className={styles.card} aria-labelledby="availability-title">
           <h2 id="availability-title" className={styles.cardTitle}>
@@ -178,7 +223,22 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
           {parking.recentComments.length > 0 ? (
             <ul className={commentStyles.list}>
               {parking.recentComments.map((comment) => (
-                <CommentItem key={comment.id} comment={comment} now={now} />
+                <CommentItem
+                  key={comment.id}
+                  comment={comment}
+                  now={now}
+                  team={team.viewOf({ kind: 'comment', id: comment.id })}
+                  onReport={
+                    isOthers(comment.author.id)
+                      ? () =>
+                          setProblemTarget({
+                            kind: 'comment',
+                            parkingId: parking.id,
+                            commentId: comment.id,
+                          })
+                      : undefined
+                  }
+                />
               ))}
             </ul>
           ) : (
@@ -188,7 +248,17 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
           )}
         </section>
 
-        {session.data?.id === parking.addedBy.id && <DeleteParking parkingId={parking.id} />}
+        {me === parking.addedBy.id && <DeleteParking parkingId={parking.id} />}
+        {isOthers(parking.addedBy.id) && !parkingTeam?.onOpen && (
+          <button
+            type="button"
+            className={problemStyles.reportLink}
+            onClick={() => setProblemTarget({ kind: 'parking', parkingId: parking.id })}
+          >
+            <FlagIcon width={14} height={14} />
+            Signaler un problème
+          </button>
+        )}
       </div>
 
       <footer className={styles.footer}>
@@ -209,11 +279,33 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         onClose={() => setSheet(null)}
         onSubmit={submitReport}
       />
+      <ProblemReportSheet target={problemTarget} onClose={() => setProblemTarget(null)} />
+      {team.sheet}
       <DirectionsSheet
         open={sheet === 'directions'}
         links={directions}
         onClose={() => setSheet(null)}
       />
     </main>
+  );
+}
+
+/** Ce que l'équipe voit du parking lui-même : signalements, décision, et le menu « Modérer ». */
+function ParkingTeamBar({ view }: { view: TeamContentView }) {
+  const { item, onOpen } = view;
+  return (
+    <div className={styles.teamBar} aria-label="Modération du parking">
+      <ShieldIcon width={16} height={16} />
+      <span>Équipe</span>
+      <ReportedPill count={item.pendingReports.length} />
+      {item.decision && <TeamDecisionNotice item={item} />}
+      {onOpen ? (
+        <Button variant="secondary" onClick={onOpen}>
+          Modérer
+        </Button>
+      ) : (
+        <span>Aucune action</span>
+      )}
+    </div>
   );
 }

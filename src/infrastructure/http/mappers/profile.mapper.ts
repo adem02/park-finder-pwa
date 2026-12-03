@@ -27,6 +27,13 @@ export class ProfileMapper {
       badges: dto.badges,
       monthlyRank: dto.rank,
       recentParkings: dto.recentParkings,
+      access: {
+        role: dto.role ?? 'user',
+        permissions: dto.permissions ?? [],
+        capabilities: dto.capabilities ?? [],
+      },
+      pendingReports: dto.pendingReports ?? null,
+      moderation: dto.moderation ?? { sanctions: [], decisions: [] },
     });
   }
 

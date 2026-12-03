@@ -6,6 +6,7 @@ import { Avatar } from '../../components/avatar';
 import { BackButton } from '../../components/back-button';
 import { IconButton } from '../../components/icon-button';
 import { ArrowLeftIcon, ChevronRightIcon } from '../../components/icons';
+import { SkeletonList } from '../../components/skeleton';
 import { formatMonth, formatPoints, formatRank } from '../../format/format-rank';
 import { useLeaderboard } from './use-profile';
 import styles from './profile.module.css';
@@ -49,7 +50,7 @@ export function LeaderboardPage({ user }: { user: CurrentUser }) {
       </nav>
 
       {leaderboard.isPending && (
-        <div className={styles.skeleton} role="status" aria-label="Chargement du classement" />
+        <SkeletonList label="Chargement du classement" count={6} height={52} />
       )}
       {leaderboard.isError && (
         <p className={styles.error} role="alert">

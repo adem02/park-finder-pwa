@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { Suspense, useMemo, useRef, useState } from 'react';
-import type { CoordinatesSnapshot } from '@domain/geo/coordinates';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Coordinates, type CoordinatesSnapshot } from '@domain/geo/coordinates';
+import { DEFAULT_MAP_CENTER } from '@domain/geo/default-map-center';
 import type { ParkingId } from '@domain/parking/parking-summary';
-import { useContainer } from '../../app/container-context';
+import { useContainer, useUseCases } from '../../app/container-context';
 import { IconButton } from '../../components/icon-button';
 import { LocateIcon, PlusIcon } from '../../components/icons';
 import { useDebouncedValue } from '../../hooks/use-debounced-value';
@@ -12,7 +13,7 @@ import { LazyMapView as MapView } from '../../map/lazy-map-view';
 import type { MapViewHandle } from '../../map/map-view';
 import { ParkingFeaturePresenter } from '../../map/parking-feature.presenter';
 import { locationFallbackMessage } from '../location/messages';
-import { useUserLocation } from '../location/use-user-location';
+import { useLivePosition } from '../location/use-live-position';
 import { ActiveFilterChips } from '../search/active-filter-chips';
 import { parkingsCountLabel } from '../search/filter-labels';
 import { FiltersButton } from '../search/filters-button';
@@ -24,10 +25,23 @@ import { ParkingPreviewCard } from './parking-preview-card';
 import { PinLegend } from './pin-legend';
 import styles from './map-page.module.css';
 
-/** Onglet « Carte » : les parkings autour du centre de la carte, avec les mêmes filtres que la liste. */
+/** Au premier point GPS, on recentre seulement si la carte en est loin (dernière position périmée). */
+const FIRST_FIX_RECENTER_METERS = 30;
+
+/**
+ * Onglet « Carte » : les parkings autour du centre de la carte, avec les mêmes filtres que la liste.
+ * La carte s'affiche tout de suite, sur la dernière position connue ou sur Reims, sans attendre le
+ * GPS ; le point suit ensuite la personne (decisions.md, 2026-12-02), la caméra ne la suit pas.
+ */
 export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
   const { dataSource } = useContainer();
-  const location = useUserLocation();
+  const { locateUser } = useUseCases();
+  const live = useLivePosition();
+  const [initialCenter] = useState<CoordinatesSnapshot>(
+    () => live.position ?? DEFAULT_MAP_CENTER.toSnapshot(),
+  );
+  const recenteredOnFix = useRef(false);
+  const [locating, setLocating] = useState(false);
   const [mapCenter, setMapCenter] = useState<CoordinatesSnapshot | null>(null);
   const debouncedCenter = useDebouncedValue(mapCenter, 400);
   const [selectedId, setSelectedId] = useState<ParkingId | null>(null);
@@ -36,27 +50,40 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
   const bottomPanelRef = useHeightCssVariable<HTMLDivElement>('--bottom-panel-height');
   const now = useNow();
 
-  const userPosition = useMemo(() => location.data?.position.toSnapshot() ?? null, [location.data]);
-  const parkings = useNearbyParkings(debouncedCenter ?? userPosition, filters);
+  const userPosition = live.live ? live.position : null;
+  const parkings = useNearbyParkings(debouncedCenter ?? initialCenter, filters);
+
+  // Premier point GPS : on y va une fois, si la personne n'a pas encore déplacé la carte.
+  useEffect(() => {
+    if (!userPosition || recenteredOnFix.current) return;
+    recenteredOnFix.current = true;
+    const far =
+      Coordinates.fromSnapshot(initialCenter).distanceTo(Coordinates.fromSnapshot(userPosition)) >
+      FIRST_FIX_RECENTER_METERS;
+    if (mapCenter === null && far) mapRef.current?.flyTo(userPosition);
+  }, [userPosition, initialCenter, mapCenter]);
 
   const pins = useMemo(
     () => ParkingFeaturePresenter.toFeatureCollection(parkings.data ?? [], now, selectedId),
     [parkings.data, now, selectedId],
   );
-  const selected = parkings.data?.find((parking) => parking.id === selectedId) ?? null;
-
-  if (!location.data || !userPosition) {
-    return (
-      <div className={styles.splash} role="status">
-        <LocateIcon className={styles.splashIcon} width={32} height={32} />
-        Recherche de votre position…
-      </div>
-    );
-  }
+  const found = parkings.data?.find((parking) => parking.id === selectedId) ?? null;
+  // La distance de l'aperçu se mesure depuis la personne, pas depuis le centre de la carte.
+  const selected =
+    found && userPosition
+      ? found.withDistance(Coordinates.fromSnapshot(userPosition).distanceTo(found.coordinates))
+      : found;
 
   const recenter = async () => {
-    const { data } = await location.refetch();
-    if (data) mapRef.current?.flyTo(data.position.toSnapshot());
+    if (userPosition) {
+      mapRef.current?.flyTo(userPosition);
+      return;
+    }
+    // Pas encore de point : on redemande la position (et l'autorisation) une fois.
+    setLocating(true);
+    const location = await locateUser.execute();
+    setLocating(false);
+    if (location.source === 'device') mapRef.current?.flyTo(location.position.toSnapshot());
   };
 
   const count = parkings.data?.length;
@@ -66,9 +93,9 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
       <Suspense fallback={<div className={styles.mapPlaceholder} aria-hidden="true" />}>
         <MapView
           ref={mapRef}
-          initialCenter={userPosition}
+          initialCenter={initialCenter}
           pins={pins}
-          userPosition={location.data.source === 'device' ? userPosition : null}
+          userPosition={userPosition}
           onMoveEnd={setMapCenter}
           onPinSelect={setSelectedId}
         />
@@ -88,9 +115,9 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
 
         <ActiveFilterChips filters={filters} onChange={onFiltersChange} />
 
-        {location.data.source === 'fallback' && (
+        {!live.live && live.reason && (
           <p className={styles.banner} role="status">
-            {locationFallbackMessage(location.data.reason)}
+            {locationFallbackMessage(live.reason)}
           </p>
         )}
 
@@ -117,7 +144,7 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
           <IconButton
             label="Me localiser"
             onClick={() => void recenter()}
-            disabled={location.isFetching}
+            disabled={locating}
           >
             <LocateIcon />
           </IconButton>

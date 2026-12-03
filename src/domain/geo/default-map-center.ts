@@ -1,10 +1,10 @@
 import { Coordinates } from './coordinates';
 
 /**
- * Centre de la carte quand la position est indisponible : Paris.
- * L'app est faite pour être utilisée avec la localisation ; ce centre n'est qu'un repli.
+ * Centre de la carte sans position connue : Reims, la ville pilote (decisions.md, 2026-12-02 :
+ * la carte s'affiche tout de suite, sur la dernière position connue ou ici).
  */
 export const DEFAULT_MAP_CENTER = Coordinates.fromSnapshot({
-  latitude: 48.8566,
-  longitude: 2.3522,
+  latitude: 49.2583,
+  longitude: 4.0317,
 });

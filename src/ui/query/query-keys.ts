@@ -22,3 +22,15 @@ export const profileKeys = {
   me: () => [...profileKeys.all, 'me'] as const,
   leaderboard: (month: string) => [...profileKeys.all, 'leaderboard', month] as const,
 };
+
+export const moderationKeys = {
+  all: ['moderation'] as const,
+  parking: (id: string) => [...moderationKeys.all, 'parking', id] as const,
+  queue: () => [...moderationKeys.all, 'queue'] as const,
+  mutes: () => [...moderationKeys.all, 'mutes'] as const,
+  userSanctions: (userId: string) => [...moderationKeys.all, 'sanctions', userId] as const,
+  log: (person: string | null, action: string | null) =>
+    [...moderationKeys.all, 'log', person, action] as const,
+  team: () => [...moderationKeys.all, 'team'] as const,
+  people: (query: string) => [...moderationKeys.all, 'people', query] as const,
+};

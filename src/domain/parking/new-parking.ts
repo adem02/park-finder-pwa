@@ -1,4 +1,12 @@
 import { Coordinates } from '../geo/coordinates';
+import { DEFAULT_PARKING_KIND, type ParkingKind } from './parking-kind';
+import {
+  TOTALLY_FREE,
+  freeConditionsProblem,
+  normalizeFreeConditions,
+  type FreeConditions,
+  type FreeConditionsProblem,
+} from './free-conditions';
 import { DomainError } from '../shared/domain-error';
 import { err, ok, type Result } from '../shared/result';
 
@@ -10,11 +18,15 @@ export const PARKING_SPOTS_MAX = 1000;
 export const PARKING_MAX_PHOTOS = 3;
 export const PARKING_PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 export const PARKING_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-/** L'API refuse un parking à moins de 50 m d'un parking existant. */
-export const DUPLICATE_PARKING_RADIUS_METERS = 50;
 
-export type NewParkingField = 'name' | 'totalSpots' | 'coordinates' | 'photos';
-export type NewParkingProblem = 'required' | 'too-short' | 'too-long' | 'out-of-range' | 'too-many';
+export type NewParkingField = 'name' | 'totalSpots' | 'coordinates' | 'photos' | 'freeConditions';
+export type NewParkingProblem =
+  | 'required'
+  | 'too-short'
+  | 'too-long'
+  | 'out-of-range'
+  | 'too-many'
+  | FreeConditionsProblem;
 export type NewParkingProblems = Partial<Record<NewParkingField, NewParkingProblem>>;
 
 export class InvalidNewParkingError extends DomainError {
@@ -27,6 +39,10 @@ export class InvalidNewParkingError extends DomainError {
 
 export interface NewParkingInput {
   readonly name: string;
+  /** Parking ou places en rue ; parking par défaut. */
+  readonly kind?: ParkingKind;
+  /** Totalement gratuit par défaut. */
+  readonly freeConditions?: FreeConditions;
   readonly totalSpots: number;
   readonly latitude: number;
   readonly longitude: number;
@@ -52,6 +68,8 @@ export class NewParking {
     readonly name: string,
     readonly totalSpots: number,
     readonly coordinates: Coordinates,
+    readonly kind: ParkingKind,
+    readonly freeConditions: FreeConditions,
   ) {}
 
   static create(input: NewParkingInput): Result<NewParking, InvalidNewParkingError> {
@@ -63,6 +81,7 @@ export class NewParking {
           ['totalSpots', totalSpotsProblem(input.totalSpots)],
           ['coordinates', coordinates.ok ? null : 'required'],
           ['photos', input.photoCount > PARKING_MAX_PHOTOS ? 'too-many' : null],
+          ['freeConditions', freeConditionsProblem(input.freeConditions ?? TOTALLY_FREE)],
         ] as const
       ).filter(([, problem]) => problem !== null),
     );
@@ -70,6 +89,14 @@ export class NewParking {
     if (Object.keys(problems).length > 0 || !coordinates.ok) {
       return err(new InvalidNewParkingError(problems));
     }
-    return ok(new NewParking(input.name.trim(), input.totalSpots, coordinates.value));
+    return ok(
+      new NewParking(
+        input.name.trim(),
+        input.totalSpots,
+        coordinates.value,
+        input.kind ?? DEFAULT_PARKING_KIND,
+        normalizeFreeConditions(input.freeConditions ?? TOTALLY_FREE),
+      ),
+    );
   }
 }
