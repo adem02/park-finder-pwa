@@ -56,7 +56,8 @@ const emailProblem = (email: string): CredentialProblem | null => {
   return EMAIL_PATTERN.test(email) ? null : 'invalid-email';
 };
 
-const usernameProblem = (username: string): CredentialProblem | null => {
+/** Mêmes règles qu'à l'inscription ; aussi pour changer de pseudo (Profil). */
+export const usernameProblem = (username: string): CredentialProblem | null => {
   if (username.length === 0) return 'required';
   if (username.length < USERNAME_MIN_LENGTH) return 'too-short';
   if (username.length > USERNAME_MAX_LENGTH) return 'too-long';

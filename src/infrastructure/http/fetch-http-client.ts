@@ -74,6 +74,10 @@ export class FetchHttpClient {
     return this.request('DELETE', path, { ...options, body });
   }
 
+  patchJson(path: string, body: unknown, options: Omit<RequestOptions, 'body'> = {}): Promise<Result<unknown, GatewayError>> {
+    return this.request('PATCH', path, { ...options, body });
+  }
+
   putJson(path: string, body: unknown, options: Omit<RequestOptions, 'body'> = {}): Promise<Result<unknown, GatewayError>> {
     return this.request('PUT', path, { ...options, body });
   }

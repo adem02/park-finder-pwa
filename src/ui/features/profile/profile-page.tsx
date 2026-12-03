@@ -13,6 +13,7 @@ import { formatDay } from '../../format/format-date';
 import { CAPABILITY_LABELS } from '../moderation/capability-labels';
 import { ModerationPanelSection } from '../moderation/moderation-panel';
 import { DeleteAccount } from './delete-account';
+import { EditProfile } from './edit-profile';
 import { useMyProfile } from './use-profile';
 import styles from './profile.module.css';
 
@@ -35,6 +36,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
           {user.email && <p className={styles.email}>{user.email}</p>}
           {profile.data && <p className={styles.levelBadge}>Niveau {profile.data.level.level}</p>}
         </div>
+        <EditProfile user={user} />
       </header>
 
       {profile.isPending && <ProfileSkeleton />}

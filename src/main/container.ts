@@ -10,6 +10,7 @@ import { RemoveParkingPhoto } from '@application/parking/remove-parking-photo.us
 import { PreparePhoto } from '@application/parking/prepare-photo.use-case';
 import { GetLeaderboard } from '@application/profile/get-leaderboard.use-case';
 import { GetMyProfile } from '@application/profile/get-my-profile.use-case';
+import { UpdateProfile } from '@application/profile/update-profile.use-case';
 import { ReportAvailability } from '@application/availability/report-availability.use-case';
 import { ListParkingComments } from '@application/comment/list-parking-comments.use-case';
 import { PostComment } from '@application/comment/post-comment.use-case';
@@ -153,6 +154,7 @@ export function createContainer(env: Env): AppContainer {
       addParkingPhotos: new AddParkingPhotos(gateways.parkings),
       removeParkingPhoto: new RemoveParkingPhoto(gateways.parkings),
       getMyProfile: new GetMyProfile(gateways.profiles),
+      updateProfile: new UpdateProfile(gateways.profiles),
       getLeaderboard: new GetLeaderboard(gateways.profiles, clock),
       preparePhoto: new PreparePhoto(new CanvasPhotoProcessor()),
       reportAvailability: new ReportAvailability(gateways.parkings, clock),

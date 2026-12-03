@@ -84,3 +84,10 @@ export const leaderboardDtoSchema = z.object({
 
 export type ProfileDto = z.infer<typeof profileDtoSchema>;
 export type LeaderboardDto = z.infer<typeof leaderboardDtoSchema>;
+
+/** Réponse de PATCH /users/me (UpdateProfileOutputDTO côté API). */
+export const updatedProfileDtoSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  photoUrl: z.string().nullable(),
+});
