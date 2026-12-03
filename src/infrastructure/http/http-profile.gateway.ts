@@ -10,13 +10,19 @@ import type { UserProfile } from '@domain/user/user-profile';
 import { leaderboardDtoSchema, profileDtoSchema, updatedProfileDtoSchema } from './dto/profile.dto';
 import { Endpoints } from './endpoints';
 import type { FetchHttpClient } from './fetch-http-client';
+import type { StartupProfileCache } from './startup-profile-cache';
 import { ProfileMapper } from './mappers/profile.mapper';
 
 export class HttpProfileGateway implements ProfileGateway {
-  constructor(private readonly http: FetchHttpClient) {}
+  constructor(
+    private readonly http: FetchHttpClient,
+    private readonly startupProfile?: StartupProfileCache,
+  ) {}
 
   async getMyProfile(signal?: AbortSignal): Promise<Result<UserProfile, GatewayError>> {
-    const response = await this.http.getJson(Endpoints.users.me, { signal });
+    // Lu à la reprise de session il y a peu : pas de second aller-retour.
+    const cached = this.startupProfile?.take();
+    const response = cached === undefined ? await this.http.getJson(Endpoints.users.me, { signal }) : ok(cached);
     if (!response.ok) return response;
 
     const parsed = profileDtoSchema.safeParse(response.value);

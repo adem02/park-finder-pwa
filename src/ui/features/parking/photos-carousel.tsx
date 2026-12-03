@@ -12,6 +12,7 @@ import { useRemoveParkingPhoto } from './use-parking-photos';
 import styles from './parking-details-page.module.css';
 import { ReportedPill } from '../moderation/team-sheets';
 import type { TeamContentView } from '../moderation/use-team-view';
+import { photoUrl } from '../../format/photo-url';
 
 interface PhotosCarouselProps {
   parkingId: ParkingId;
@@ -68,7 +69,7 @@ export function PhotosCarousel({
           return (
             <li key={photo.id} className={styles.slide}>
               <img
-                src={photo.url}
+                src={photoUrl(photo.url, 'large')}
                 alt={`${name}, photo ${index + 1} sur ${photos.length}`}
                 loading={index === 0 ? 'eager' : 'lazy'}
               />

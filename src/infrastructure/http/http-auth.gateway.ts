@@ -12,6 +12,7 @@ import { authResponseDtoSchema, meResponseDtoSchema } from './dto/auth.dto';
 import { Endpoints } from './endpoints';
 import type { HttpSession } from './http-session';
 import { SessionUserMapper } from './mappers/session-user.mapper';
+import type { StartupProfileCache } from './startup-profile-cache';
 
 const STARTUP_TIMEOUT_MS = 30_000;
 const STARTUP_RETRY_DELAY_MS = 1_000;
@@ -26,6 +27,7 @@ export class HttpAuthGateway implements AuthGateway {
     private readonly session: HttpSession,
     private readonly wait: (ms: number) => Promise<void> = (ms) =>
       new Promise((resolve) => setTimeout(resolve, ms)),
+    private readonly startupProfile?: StartupProfileCache,
   ) {}
 
   login(credentials: LoginCredentials): Promise<Result<CurrentUser, GatewayError>> {
@@ -61,6 +63,8 @@ export class HttpAuthGateway implements AuthGateway {
 
     const parsed = meResponseDtoSchema.safeParse(response.value);
     if (!parsed.success) return err(new InvalidResponseError(parsed.error.message));
+    // Le profil complet est déjà là : le premier écran qui le lit n'aura pas à le redemander.
+    this.startupProfile?.keep(response.value);
     return ok(SessionUserMapper.toDomain(parsed.data.user));
   }
 
@@ -72,6 +76,7 @@ export class HttpAuthGateway implements AuthGateway {
       return response.ok ? ok(undefined) : response;
     } finally {
       this.session.tokens.clear();
+      this.startupProfile?.clear();
     }
   }
 
@@ -80,6 +85,7 @@ export class HttpAuthGateway implements AuthGateway {
     if (!response.ok) return response;
     // Le serveur a révoqué les sessions et effacé le cookie : l'access token ne doit plus servir.
     this.session.tokens.clear();
+    this.startupProfile?.clear();
     return ok(undefined);
   }
 

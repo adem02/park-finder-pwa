@@ -16,6 +16,7 @@ import {
 import { useDismissReports, useReportQueue } from './use-team-moderation';
 import consoleStyles from './moderation-console.module.css';
 import styles from './moderation-page.module.css';
+import { photoUrl } from '../../format/photo-url';
 
 export const KIND_LABELS: Record<ModeratedKind, string> = {
   parking: 'Parking',
@@ -224,7 +225,7 @@ function QueueDetails({
       {target.photoUrl && (
         <img
           className={styles.thumb}
-          src={target.photoUrl}
+          src={photoUrl(target.photoUrl, 'large')}
           alt={`Photo signalée de ${target.parkingName}`}
           loading="lazy"
         />

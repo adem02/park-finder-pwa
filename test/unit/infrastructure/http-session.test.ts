@@ -3,6 +3,8 @@ import { UnauthorizedError } from '@application/errors/gateway.errors';
 import { LoginCredentials } from '@domain/auth/credentials';
 import { HttpAuthGateway } from '@infrastructure/http/http-auth.gateway';
 import { HttpSession } from '@infrastructure/http/http-session';
+import { HttpProfileGateway } from '@infrastructure/http/http-profile.gateway';
+import { StartupProfileCache } from '@infrastructure/http/startup-profile-cache';
 import type { LockRunner } from '@infrastructure/http/token-refresher';
 
 const BASE = 'https://api.parkfinder.test';
@@ -211,5 +213,54 @@ describe('HttpSession + HttpAuthGateway', () => {
 
     expect(!user.ok && user.error).toBeInstanceOf(UnauthorizedError);
     expect(api.refreshCalls()).toBe(1);
+  });
+});
+
+describe('Un seul /users/me au démarrage (audit Slow 4G, lot 1)', () => {
+  const setupWithCache = (api: ReturnType<typeof fakeApi>, now = () => 0) => {
+    const session = new HttpSession({ baseUrl: BASE, fetchFn: api.fetchFn, isOnline: () => true }, noLocks);
+    const cache = new StartupProfileCache(now);
+    return {
+      auth: new HttpAuthGateway(session, undefined, cache),
+      profiles: new HttpProfileGateway(session.http, cache),
+    };
+  };
+  const meCalls = (api: ReturnType<typeof fakeApi>) =>
+    api.calls.filter((call) => call.path === '/users/me').length;
+
+  it('le premier profil lu après la reprise de session réutilise sa réponse, une seule fois', async () => {
+    const api = fakeApi();
+    const { auth, profiles } = setupWithCache(api);
+
+    await auth.resume();
+    await profiles.getMyProfile();
+    expect(meCalls(api)).toBe(1);
+
+    await profiles.getMyProfile();
+    expect(meCalls(api)).toBe(2);
+  });
+
+  it('relit le profil si la reprise date de plus d’une minute', async () => {
+    const api = fakeApi();
+    let now = 0;
+    const { auth, profiles } = setupWithCache(api, () => now);
+
+    await auth.resume();
+    now = 61_000;
+    await profiles.getMyProfile();
+
+    expect(meCalls(api)).toBe(2);
+  });
+
+  it('oublie la réponse gardée à la déconnexion', async () => {
+    const api = fakeApi();
+    const { auth, profiles } = setupWithCache(api);
+
+    await auth.resume();
+    await auth.logout();
+    await auth.login(credentials());
+    await profiles.getMyProfile();
+
+    expect(meCalls(api)).toBe(2);
   });
 });
