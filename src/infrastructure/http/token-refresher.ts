@@ -1,7 +1,7 @@
 import { InvalidResponseError, UnauthorizedError, type GatewayError } from '@application/errors/gateway.errors';
 import { err, ok, type Result } from '@domain/shared/result';
 import type { AccessTokenStore } from './access-token-store';
-import { refreshResponseDtoSchema } from './dto/auth.dto';
+import { refreshResponseDtoSchema, type SessionUserDto } from './dto/auth.dto';
 import { Endpoints } from './endpoints';
 import type { FetchHttpClient } from './fetch-http-client';
 
@@ -21,12 +21,21 @@ const LOCK_NAME = 'parkfinder-token-refresh';
 /** Renouvelle l'access token avec le cookie de refresh. Un seul appel à la fois, même si dix requêtes échouent. */
 export class TokenRefresher {
   private inFlight: Promise<Result<string, GatewayError>> | null = null;
+  private owner: SessionUserDto | null = null;
 
   constructor(
     private readonly http: FetchHttpClient,
     private readonly tokens: AccessTokenStore,
     private readonly locks: LockRunner = webLocks,
   ) {}
+
+  /**
+   * À qui appartient la session, selon le dernier renouvellement réussi (profil court renvoyé par
+   * l'API) ; null si l'API ne le renvoie pas (version plus ancienne) ou s'il n'y a plus de session.
+   */
+  get sessionOwner(): SessionUserDto | null {
+    return this.owner;
+  }
 
   /** `timeoutMs` : plus long à l'ouverture de l'app, quand l'API peut être en train de se réveiller. */
   refresh(options: { timeoutMs?: number } = {}): Promise<Result<string, GatewayError>> {
@@ -42,7 +51,10 @@ export class TokenRefresher {
       timeoutMs,
     });
     if (!response.ok) {
-      if (response.error instanceof UnauthorizedError) this.tokens.clear();
+      if (response.error instanceof UnauthorizedError) {
+        this.tokens.clear();
+        this.owner = null;
+      }
       return response;
     }
 
@@ -50,6 +62,7 @@ export class TokenRefresher {
     if (!parsed.success) return err(new InvalidResponseError(parsed.error.message));
 
     this.tokens.set(parsed.data.accessToken);
+    this.owner = parsed.data.user ?? null;
     return ok(parsed.data.accessToken);
   }
 }

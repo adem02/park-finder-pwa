@@ -13,8 +13,10 @@ export const authResponseDtoSchema = z.object({
   accessToken: z.string().min(1),
 });
 
+/** POST /auth/refresh : `user` (profil court) depuis le lot 3 de l'audit Slow 4G ; absent avant. */
 export const refreshResponseDtoSchema = z.object({
   accessToken: z.string().min(1),
+  user: sessionUserDtoSchema.optional(),
 });
 
 /** GET /users/me : seul `user` sert à la session, le reste (stats, badges…) sert au profil. */
