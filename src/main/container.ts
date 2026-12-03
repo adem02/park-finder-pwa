@@ -15,6 +15,7 @@ import { ReportAvailability } from '@application/availability/report-availabilit
 import { ListParkingComments } from '@application/comment/list-parking-comments.use-case';
 import { PostComment } from '@application/comment/post-comment.use-case';
 import { LocateUser } from '@application/location/locate-user.use-case';
+import { WatchUserPosition } from '@application/location/watch-user-position.use-case';
 import { GetDirections } from '@application/navigation/get-directions.use-case';
 import { FindNearbyParkings } from '@application/parking/find-nearby-parkings.use-case';
 import { GetParkingDetails } from '@application/parking/get-parking-details.use-case';
@@ -179,6 +180,7 @@ export function createContainer(env: Env): AppContainer {
       updateCapabilities: new UpdateCapabilities(gateways.team),
       getDirections: new GetDirections(new UniversalDirections()),
       locateUser: new LocateUser(gateways.geolocation),
+      watchUserPosition: new WatchUserPosition(gateways.geolocation),
     },
   };
 }

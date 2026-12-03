@@ -7,6 +7,7 @@ import type { ReportAvailability } from '@application/availability/report-availa
 import type { ListParkingComments } from '@application/comment/list-parking-comments.use-case';
 import type { PostComment } from '@application/comment/post-comment.use-case';
 import type { LocateUser } from '@application/location/locate-user.use-case';
+import type { WatchUserPosition } from '@application/location/watch-user-position.use-case';
 import type { GetDirections } from '@application/navigation/get-directions.use-case';
 import type { AddParking } from '@application/parking/add-parking.use-case';
 import type { AddParkingPhotos } from '@application/parking/add-parking-photos.use-case';
@@ -81,6 +82,7 @@ export interface UseCases {
   readonly updateCapabilities: UpdateCapabilities;
   readonly getDirections: GetDirections;
   readonly locateUser: LocateUser;
+  readonly watchUserPosition: WatchUserPosition;
 }
 
 export interface AppContainer {

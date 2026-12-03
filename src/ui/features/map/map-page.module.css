@@ -17,19 +17,7 @@
   background: #e9eef2;
 }
 
-.splash {
-  height: 100%;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-md);
-  color: var(--color-text-secondary);
-}
 
-.splashIcon {
-  color: var(--color-primary);
-  animation: pulse 1.4s ease-in-out infinite;
-}
 
 /* Zone haute : barre de titre et bandeaux */
 .top {
@@ -190,8 +178,3 @@
   background: var(--color-muted);
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.4;
-  }
-}

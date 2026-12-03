@@ -12,7 +12,7 @@ export type UserLocation =
 
 /**
  * Position de l'utilisateur. N'échoue jamais : sans localisation,
- * on se replie sur le centre par défaut (Paris) et on dit pourquoi.
+ * on se replie sur le centre par défaut (Reims) et on dit pourquoi.
  */
 export class LocateUser {
   constructor(private readonly geolocation: GeolocationPort) {}

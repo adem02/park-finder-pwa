@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
+import { Coordinates, type CoordinatesSnapshot } from '@domain/geo/coordinates';
+import { DEFAULT_MAP_CENTER } from '@domain/geo/default-map-center';
+import { shouldRefreshSearch } from '@domain/geo/live-position';
 import type { ParkingFilters } from '@domain/search/parking-filters';
 import { useContainer } from '../../app/container-context';
 import { SkeletonList } from '../../components/skeleton';
 import { useNow } from '../../hooks/use-now';
 import { locationFallbackMessage } from '../location/messages';
-import { useUserLocation } from '../location/use-user-location';
+import { useLivePosition } from '../location/use-live-position';
 import { ActiveFilterChips } from './active-filter-chips';
 import { parkingsCountLabel } from './filter-labels';
 import { FiltersButton } from './filters-button';
@@ -23,16 +26,40 @@ export interface SearchPageProps {
 
 const SKELETON_ROWS = 4;
 
-/** Onglet « Liste » : les parkings autour de l'utilisateur, filtrés et triés. */
+/**
+ * Onglet « Liste » : les parkings autour de l'utilisateur, filtrés et triés. La recherche ne repart
+ * qu'après 500 m de déplacement (decisions.md, 2026-12-02) ; entre deux, les distances suivent la
+ * position en direct, calculées sur l'appareil.
+ */
 export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
   const { dataSource } = useContainer();
-  const location = useUserLocation();
+  const live = useLivePosition();
   const now = useNow();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchCenter, setSearchCenter] = useState<CoordinatesSnapshot | null>(live.position);
 
-  const position = useMemo(() => location.data?.position.toSnapshot() ?? null, [location.data]);
-  const parkings = useNearbyParkings(position, filters);
-  const count = parkings.data?.length;
+  // Ajusté pendant le rendu (pas d'effet) : nouvelle recherche seulement après 500 m.
+  if (
+    live.position &&
+    shouldRefreshSearch(
+      searchCenter ? Coordinates.fromSnapshot(searchCenter) : null,
+      Coordinates.fromSnapshot(live.position),
+    )
+  ) {
+    setSearchCenter(live.position);
+  }
+
+  // Sans aucune position (refus, appareil) : autour de Reims, avec le bandeau qui dit pourquoi.
+  const center = searchCenter ?? (live.reason ? DEFAULT_MAP_CENTER.toSnapshot() : null);
+  const parkings = useNearbyParkings(center, filters);
+  const results = useMemo(() => {
+    if (!parkings.data || !live.live || !live.position) return parkings.data;
+    const here = Coordinates.fromSnapshot(live.position);
+    return filters.sortParkings(
+      parkings.data.map((parking) => parking.withDistance(here.distanceTo(parking.coordinates))),
+    );
+  }, [parkings.data, live.live, live.position, filters]);
+  const count = results?.length;
 
   return (
     <main className={styles.listPage}>
@@ -50,9 +77,9 @@ export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
       <div className={styles.listBody}>
         <ActiveFilterChips filters={filters} onChange={onFiltersChange} />
 
-        {location.data?.source === 'fallback' && (
+        {!live.live && live.reason && (
           <p className={styles.banner} role="status">
-            {locationFallbackMessage(location.data.reason)}
+            {locationFallbackMessage(live.reason)}
           </p>
         )}
 
@@ -65,11 +92,11 @@ export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
           </p>
         )}
 
-        {parkings.data === undefined ? (
+        {results === undefined ? (
           !parkings.isError && (
             <SkeletonList label="Chargement des parkings" count={SKELETON_ROWS} />
           )
-        ) : parkings.data.length === 0 ? (
+        ) : results.length === 0 ? (
           <ListEmptyState filters={filters} onFiltersChange={onFiltersChange} />
         ) : (
           <ul
@@ -78,7 +105,7 @@ export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
             aria-busy={parkings.isPlaceholderData || undefined}
             data-stale={parkings.isPlaceholderData || undefined}
           >
-            {parkings.data.map((parking) => (
+            {results.map((parking) => (
               <li key={parking.id}>
                 <ParkingRow parking={parking} now={now} />
               </li>
