@@ -89,9 +89,24 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
+        // Pas dans le pré-cache (audit Slow 4G, lot 2) : MapLibre (~1,6 Mo avec son worker), que la
+        // carte télécharge déjà elle-même, et la démo, inutile à un build branché sur l'API. Le
+        // pré-cache les aurait téléchargés une seconde fois au premier passage, en concurrence
+        // avec la carte et l'API. Ils sont mis en cache à leur premier usage (règle ci-dessous).
+        globIgnores: ['**/maplibre-*', '**/demo-gateways-*'],
         // Hors ligne en lecture seule (docs/decisions.md) : le service worker garde le shell,
         // les tuiles et les photos. Les données API passent par le cache TanStack Query.
         runtimeCaching: [
+          {
+            // Fichiers du build (noms avec empreinte, donc immuables) hors pré-cache.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'app-assets',
+              expiration: { maxEntries: 60, maxAgeSeconds: 30 * DAY_IN_SECONDS },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             // Le style désigne la version des tuiles : relu en arrière-plan pour suivre les mises à jour.
             urlPattern: ({ url }) =>

@@ -19,14 +19,6 @@ import { WatchUserPosition } from '@application/location/watch-user-position.use
 import { GetDirections } from '@application/navigation/get-directions.use-case';
 import { FindNearbyParkings } from '@application/parking/find-nearby-parkings.use-case';
 import { GetParkingDetails } from '@application/parking/get-parking-details.use-case';
-import type { AuthGateway } from '@application/ports/auth.gateway';
-import type { CommentGateway } from '@application/ports/comment.gateway';
-import type { GeolocationPort } from '@application/ports/geolocation.port';
-import type { ParkingGateway } from '@application/ports/parking.gateway';
-import type { ProfileGateway } from '@application/ports/profile.gateway';
-import type { SessionExpiryPort } from '@application/ports/session-expiry.port';
-import type { VoteGateway } from '@application/ports/vote.gateway';
-import type { ProblemReportGateway } from '@application/ports/problem-report.gateway';
 import { ReportProblem } from '@application/report/report-problem.use-case';
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { BrowserGeolocation } from '@infrastructure/browser/browser-geolocation';
@@ -40,24 +32,10 @@ import { HttpParkingGateway } from '@infrastructure/http/http-parking.gateway';
 import { HttpProfileGateway } from '@infrastructure/http/http-profile.gateway';
 import { HttpVoteGateway } from '@infrastructure/http/http-vote.gateway';
 import { HttpProblemReportGateway } from '@infrastructure/http/http-problem-report.gateway';
-import { FakeGeolocation } from '@infrastructure/in-memory/fake-geolocation';
-import {
-  DEMO_ACCOUNT,
-  InMemoryAuthGateway,
-  neverExpires,
-} from '@infrastructure/in-memory/in-memory-auth.gateway';
-import { InMemoryCommentGateway } from '@infrastructure/in-memory/in-memory-comment.gateway';
-import { InMemoryParkingGateway } from '@infrastructure/in-memory/in-memory-parking.gateway';
-import { InMemoryProfileGateway } from '@infrastructure/in-memory/in-memory-profile.gateway';
-import { InMemoryVoteGateway } from '@infrastructure/in-memory/in-memory-vote.gateway';
-import { InMemoryProblemReportGateway } from '@infrastructure/in-memory/in-memory-problem-report.gateway';
-import {
-  REIMS_DEMO_POSITION,
-  createReimsDemoStore,
-} from '@infrastructure/in-memory/reims-demo-parkings';
 import { SystemClock } from '@infrastructure/time/system-clock';
 import type { AppContainer } from '@ui/app/app-container';
 import type { Env } from './env';
+import type { Gateways } from './gateways';
 import {
   GetParkingModeration,
   ListReportQueue,
@@ -70,8 +48,6 @@ import {
   ListActiveMutes,
   ListModerationLog,
 } from '@application/moderation/team-moderation.use-cases';
-import type { ModerationGateway } from '@application/ports/moderation.gateway';
-import type { TeamGateway } from '@application/ports/team.gateway';
 import {
   AppointTeamMember,
   ListTeam,
@@ -80,31 +56,17 @@ import {
   UpdateCapabilities,
 } from '@application/moderation/team-management.use-cases';
 import { HttpTeamGateway } from '@infrastructure/http/http-team.gateway';
-import { InMemoryTeamGateway } from '@infrastructure/in-memory/in-memory-team.gateway';
 import { HttpModerationGateway } from '@infrastructure/http/http-moderation.gateway';
-import { InMemoryModerationGateway } from '@infrastructure/in-memory/in-memory-moderation.gateway';
-
-interface Gateways {
-  readonly auth: AuthGateway;
-  readonly sessionExpiry: SessionExpiryPort;
-  readonly parkings: ParkingGateway;
-  readonly profiles: ProfileGateway;
-  readonly votes: VoteGateway;
-  readonly comments: CommentGateway;
-  readonly problemReports: ProblemReportGateway;
-  readonly moderation: ModerationGateway;
-  readonly team: TeamGateway;
-  readonly geolocation: GeolocationPort;
-}
 
 /**
  * Composition root : le seul endroit qui connaît les implémentations concrètes.
  * En démo, les parkings de Reims sont en mémoire et l'utilisateur est placé au centre de Reims.
  */
-export function createContainer(env: Env): AppContainer {
+export async function createContainer(env: Env): Promise<AppContainer> {
   const clock = new SystemClock();
 
   let gateways: Gateways;
+  let demoAccount: AppContainer['demoAccount'];
   if (env.dataSource === 'api') {
     const session = new HttpSession({ baseUrl: env.apiUrl });
     const startupProfile = new StartupProfileCache();
@@ -122,26 +84,18 @@ export function createContainer(env: Env): AppContainer {
       geolocation: new BrowserGeolocation(),
     };
   } else {
-    const store = createReimsDemoStore(clock.now());
-    gateways = {
-      auth: new InMemoryAuthGateway(),
-      sessionExpiry: neverExpires,
-      parkings: new InMemoryParkingGateway(store, clock),
-      profiles: new InMemoryProfileGateway(store, clock, DEMO_ACCOUNT.email),
-      votes: new InMemoryVoteGateway(store),
-      comments: new InMemoryCommentGateway(store, clock),
-      problemReports: new InMemoryProblemReportGateway(store),
-      moderation: new InMemoryModerationGateway(store, clock),
-      team: new InMemoryTeamGateway(store, clock),
-      geolocation: FakeGeolocation.at(REIMS_DEMO_POSITION),
-    };
+    // Démo : les passerelles en mémoire et les parkings de Reims, chargés seulement ici. Un build
+    // branché sur l'API ne les télécharge jamais (audit Slow 4G, lot 2).
+    const demo = await import('./demo-gateways');
+    gateways = demo.createDemoGateways(clock);
+    demoAccount = demo.DEMO_ACCOUNT;
   }
 
   return {
     clock,
     dataSource: env.dataSource,
     sessionExpiry: gateways.sessionExpiry,
-    demoAccount: env.dataSource === 'demo' ? DEMO_ACCOUNT : undefined,
+    demoAccount,
     googleSignInUrl:
       env.dataSource === 'api' ? new URL('/auth/google', env.apiUrl).toString() : undefined,
     useCases: {
