@@ -45,8 +45,17 @@ describe('Connexion Google', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/annulée ou n’a pas abouti/);
   });
 
+  it('dit de se connecter par mot de passe quand l’adresse Google a déjà un compte', async () => {
+    renderInApp(<LoginPage oauthError="google_email_taken" />, apiModeContainer());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Un compte existe déjà avec cette adresse. Connectez-vous avec votre e-mail et votre mot de passe.',
+    );
+  });
+
   it('n’accepte que les codes d’erreur connus dans l’URL', () => {
     expect(isOAuthErrorCode('google_unavailable')).toBe(true);
+    expect(isOAuthErrorCode('google_email_taken')).toBe(true);
     expect(isOAuthErrorCode('<script>')).toBe(false);
     expect(isOAuthErrorCode(undefined)).toBe(false);
   });
