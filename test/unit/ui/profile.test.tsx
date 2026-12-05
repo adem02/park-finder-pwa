@@ -52,6 +52,10 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('link', { name: 'En ajouter un' })).toHaveAttribute('href', '/add');
     // Réglages, déconnexion et suppression passent par la page Réglages, ouverte depuis la carte du profil.
     expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute('href', '/reglages');
+    // Une roue dentée, pas les curseurs des filtres (choix d'Ahmed, 2026-12-05).
+    expect(
+      screen.getByRole('link', { name: 'Réglages' }).querySelector('[data-icon="gear"]'),
+    ).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument();
   });
 });

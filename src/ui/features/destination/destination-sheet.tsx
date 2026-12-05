@@ -1,15 +1,13 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useRef, useState, type PointerEvent } from 'react';
-import { NetworkError } from '@application/errors/gateway.errors';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { walkingMinutes, type Place } from '@domain/destination/place';
 import type { ParkingId, ParkingSummary } from '@domain/parking/parking-summary';
-import { useContainer, useUseCases } from '../../app/container-context';
+import { useContainer } from '../../app/container-context';
 import { IconButton } from '../../components/icon-button';
-import { CloseIcon } from '../../components/icons';
-import { useToast } from '../../components/toast';
-import { useDebouncedValue } from '../../hooks/use-debounced-value';
-import { unwrap } from '../../query/unwrap';
+import { BriefcaseIcon, ClockIcon, CloseIcon, HomeIcon, SearchIcon } from '../../components/icons';
 import { PinLegend } from '../map/pin-legend';
+import { DestinationSearchScreen, PlaceRow, type SavedSlot } from './destination-search-screen';
+import { useExpandable } from './use-expandable';
 import styles from './destination.module.css';
 
 interface DestinationSheetProps {
@@ -21,13 +19,14 @@ interface DestinationSheetProps {
   onParkingSelect: (id: ParkingId) => void;
 }
 
-const SWIPE_PX = 24;
 const NEAREST = 4;
+const RECENTS_IN_SHEET = 3;
 
 /**
- * Feuille « Où allez-vous ? » (docs/specs/2026-12-05-destination-design.md) : repliée sur un grand
- * champ-bouton, ouverte par un appui ou un glissé vers le haut (saisie, suggestions IGN, Maison,
- * Travail, récents, légende) ; en mode destination, la destination et les parkings les plus proches à pied.
+ * Feuille « Où allez-vous ? » (docs/specs/2026-12-05-destination-design.md, retours du
+ * 2026-12-05) : repliée sur un champ, elle se glisse vers le haut (ou d'un appui sur la poignée)
+ * pour montrer Maison, Travail, les récents et la légende. Le champ ouvre la recherche en plein
+ * écran. En mode destination : la destination, et les parkings les plus proches à pied.
  */
 export function DestinationSheet({
   destination,
@@ -36,313 +35,221 @@ export function DestinationSheet({
   onParkingSelect,
 }: DestinationSheetProps) {
   const { places } = useContainer();
-  const [open, setOpen] = useState(false);
-  const pointerStart = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [search, setSearch] = useState<{ picking: SavedSlot | null } | null>(null);
+  const [savedVersion, setSavedVersion] = useState(0);
+  // Relu à chaque enregistrement (Maison, Travail, récents).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const saved = useMemo(() => places.read(), [places, savedVersion]);
 
-  // Ouverte, la feuille défile : seul un glissé parti de la poignée la referme.
-  const onPointerDown = (event: PointerEvent) => {
-    const fromHandle = (event.target as Element).closest('[data-sheet-handle]') !== null;
-    pointerStart.current = open && !fromHandle ? null : event.clientY;
+  // En mode destination, la liste des parkings est dépliée d'emblée ; sinon la feuille est repliée.
+  // Chaque nouvelle destination redéplie la liste, même choisie depuis le mode destination.
+  const destinationKey = destination
+    ? `${destination.label}@${destination.coordinates.latitude},${destination.coordinates.longitude}`
+    : null;
+  const [expanded, setExpanded] = useState(destination !== null);
+  const [trackedKey, setTrackedKey] = useState(destinationKey);
+  if (trackedKey !== destinationKey) {
+    setTrackedKey(destinationKey);
+    setExpanded(destinationKey !== null);
+  }
+  const { regionRef, contentRef, handlers, onTransitionEnd, onTransitionCancel } = useExpandable(
+    expanded,
+    setExpanded,
+  );
+
+  const openSearch = (picking: SavedSlot | null) => {
+    // Ouverte dans le geste même de l'appui : iOS n'ouvre le clavier qu'à cette condition.
+    flushSync(() => {
+      setSearch({ picking });
+      if (!picking) setExpanded(false);
+    });
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    dialog?.querySelector('input')?.focus();
   };
-  const onPointerUp = (event: PointerEvent) => {
-    if (pointerStart.current === null) return;
-    const moved = event.clientY - pointerStart.current;
-    pointerStart.current = null;
-    if (moved < -SWIPE_PX) setOpen(true);
-    else if (moved > SWIPE_PX) setOpen(false);
+
+  const closeSearch = () => {
+    setSearch(null);
+    setSavedVersion((version) => version + 1);
   };
 
   const choose = (place: Place) => {
     places.addRecent(place);
-    setOpen(false);
+    closeSearch();
     onDestinationChange(place);
   };
 
   return (
-    <section
-      className={`${styles.sheet} ${open ? styles.open : ''}`}
-      data-destination-open={open}
-      aria-label="Destination"
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-    >
-      <span className={styles.handle} aria-hidden="true" data-sheet-handle />
-      {open ? (
-        <DestinationSearch onChoose={choose} onClose={() => setOpen(false)} />
-      ) : destination ? (
-        <DestinationResults
-          destination={destination}
-          parkings={parkings}
-          onLeave={() => onDestinationChange(null)}
-          onChangeDestination={() => setOpen(true)}
-          onParkingSelect={onParkingSelect}
-        />
-      ) : (
-        <button type="button" className={styles.field} onClick={() => setOpen(true)}>
-          <SearchIcon />
-          Où allez-vous ?
+    <section className={styles.sheet} data-destination-expanded={expanded} aria-label="Destination">
+      <div className={styles.top} data-sheet-drag {...handlers}>
+        <button
+          type="button"
+          className={styles.handle}
+          aria-label={expanded ? 'Réduire' : 'Agrandir'}
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <span className={styles.handleBar} aria-hidden="true" />
         </button>
-      )}
+        {destination ? (
+          <div className={styles.resultsHeader}>
+            <button type="button" className={styles.destination} onClick={() => openSearch(null)}>
+              <span className={styles.destinationCaption}>Autour de</span>
+              <h2 className={styles.destinationName}>{destination.label}</h2>
+            </button>
+            <IconButton
+              label="Quitter la destination"
+              variant="plain"
+              className={styles.leave}
+              onClick={() => onDestinationChange(null)}
+            >
+              <CloseIcon width={20} height={20} />
+            </IconButton>
+          </div>
+        ) : (
+          <button type="button" className={styles.field} onClick={() => openSearch(null)}>
+            <SearchIcon width={20} height={20} className={styles.fieldIcon} />
+            Où allez-vous ?
+          </button>
+        )}
+      </div>
+
+      <div
+        ref={regionRef}
+        className={styles.more}
+        data-expandable-region
+        aria-hidden={!expanded}
+        inert={!expanded}
+        onTransitionEnd={onTransitionEnd}
+        onTransitionCancel={onTransitionCancel}
+      >
+        <div ref={contentRef} className={styles.moreContent}>
+          {destination ? (
+            <NearestParkings parkings={parkings} onParkingSelect={onParkingSelect} />
+          ) : (
+            <>
+              <ul className={styles.group} aria-label="Mes lieux">
+                <SavedPlace
+                  name="Maison"
+                  icon={<HomeIcon width={20} height={20} />}
+                  place={saved.home}
+                  onGo={choose}
+                  onDefine={() => openSearch('home')}
+                />
+                <SavedPlace
+                  name="Travail"
+                  icon={<BriefcaseIcon width={20} height={20} />}
+                  place={saved.work}
+                  onGo={choose}
+                  onDefine={() => openSearch('work')}
+                />
+              </ul>
+              {saved.recents.length > 0 && (
+                <section className={styles.groupSection} aria-labelledby="sheet-recents">
+                  <h3 id="sheet-recents" className={styles.groupTitle}>
+                    Récents
+                  </h3>
+                  <ul className={styles.group} aria-label="Récents">
+                    {saved.recents.slice(0, RECENTS_IN_SHEET).map((place) => (
+                      <li key={`${place.label}-${place.coordinates.latitude}`}>
+                        <PlaceRow
+                          icon={<ClockIcon width={20} height={20} />}
+                          title={place.label}
+                          detail={place.detail}
+                          onClick={() => choose(place)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <PinLegend />
+            </>
+          )}
+        </div>
+      </div>
+
+      <DestinationSearchScreen
+        dialogRef={dialogRef}
+        open={search !== null}
+        initialPicking={search?.picking ?? null}
+        onChoose={choose}
+        onSaved={(close) => {
+          setSavedVersion((version) => version + 1);
+          if (close) setSearch(null);
+        }}
+        onClose={closeSearch}
+      />
     </section>
   );
 }
 
-function SearchIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M16 16l4 4" />
-    </svg>
-  );
-}
-
-function PlaceButton({
+function SavedPlace({
+  name,
+  icon,
   place,
-  prefix,
-  onClick,
+  onGo,
+  onDefine,
 }: {
-  place: Place;
-  prefix?: string;
-  onClick: () => void;
+  name: string;
+  icon: ReactNode;
+  place: Place | null;
+  onGo: (place: Place) => void;
+  onDefine: () => void;
 }) {
   return (
-    <button type="button" className={styles.place} onClick={onClick}>
-      <span className={styles.placeLabel}>
-        {prefix ? `${prefix} · ${place.label}` : place.label}
-      </span>
-      {place.detail && <span className={styles.placeDetail}>{place.detail}</span>}
-    </button>
+    <li>
+      {place ? (
+        <PlaceRow icon={icon} title={name} detail={place.label} onClick={() => onGo(place)} />
+      ) : (
+        <button type="button" className={styles.row} onClick={onDefine}>
+          <span className={styles.rowIcon}>{icon}</span>
+          <span className={`${styles.rowLabel} ${styles.rowAction}`}>Définir {name}</span>
+        </button>
+      )}
+    </li>
   );
 }
 
-function DestinationSearch({
-  onChoose,
-  onClose,
-}: {
-  onChoose: (place: Place) => void;
-  onClose: () => void;
-}) {
-  const { places } = useContainer();
-  const { searchPlaces } = useUseCases();
-  const showToast = useToast();
-  const [query, setQuery] = useState('');
-  const [picking, setPicking] = useState<'home' | 'work' | null>(null);
-  const [saved, setSaved] = useState(() => places.read());
-  const debounced = useDebouncedValue(query.trim(), 250);
-  const suggestions = useQuery({
-    queryKey: ['places', 'search', debounced],
-    queryFn: () => unwrap(searchPlaces.execute(debounced)),
-    enabled: debounced.length >= 3,
-    retry: false,
-    staleTime: 5 * 60_000,
-    // Hors connexion, la passerelle répond « réseau indisponible » au lieu de mettre la requête en pause.
-    networkMode: 'always',
-    placeholderData: keepPreviousData,
-  });
-  const typed = query.trim();
-  const searching = typed.length >= 3 && (typed !== debounced || suggestions.isFetching);
-
-  const pick = (place: Place) => {
-    if (!picking) {
-      onChoose(place);
-      return;
-    }
-    if (picking === 'home') places.saveHome(place);
-    else places.saveWork(place);
-    showToast(picking === 'home' ? 'Maison enregistrée.' : 'Travail enregistré.');
-    setPicking(null);
-    setQuery('');
-    setSaved(places.read());
-  };
-
-  return (
-    <div className={styles.search}>
-      <div className={styles.searchHeader}>
-        <label className={styles.searchLabel}>
-          <span className={styles.visuallyHidden}>
-            {picking
-              ? `Adresse de ${picking === 'home' ? 'Maison' : 'Travail'}`
-              : 'Où allez-vous ?'}
-          </span>
-          <input
-            type="search"
-            className={styles.input}
-            placeholder={
-              picking
-                ? `Adresse de ${picking === 'home' ? 'Maison' : 'Travail'}`
-                : 'Où allez-vous ?'
-            }
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            enterKeyHint="search"
-            autoComplete="off"
-            autoFocus
-          />
-        </label>
-        <IconButton label="Fermer" variant="plain" onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
-      </div>
-
-      {searching && (
-        <p className={styles.empty} role="status">
-          Recherche…
-        </p>
-      )}
-      {suggestions.isError && !searching && (
-        <p className={styles.error} role="alert">
-          {suggestions.error instanceof NetworkError
-            ? 'Recherche indisponible : pas de réseau ou réseau trop lent.'
-            : 'Le service de recherche d’adresses ne répond pas. Réessayez dans un instant.'}
-        </p>
-      )}
-      {suggestions.data && suggestions.data.length > 0 && (
-        <ul className={styles.list} aria-label="Suggestions">
-          {suggestions.data.map((place) => (
-            <li key={`${place.label}-${place.coordinates.latitude}`}>
-              <PlaceButton place={place} onClick={() => pick(place)} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {suggestions.data?.length === 0 && debounced.length >= 3 && (
-        <p className={styles.empty}>Aucune adresse trouvée.</p>
-      )}
-
-      {!picking && (
-        <>
-          <ul className={styles.shortcuts} aria-label="Mes lieux">
-            <li>
-              {saved.home ? (
-                <div className={styles.savedRow}>
-                  <PlaceButton
-                    place={saved.home}
-                    prefix="Maison"
-                    onClick={() => onChoose(saved.home!)}
-                  />
-                  <button
-                    type="button"
-                    className={styles.edit}
-                    aria-label="Modifier Maison"
-                    onClick={() => setPicking('home')}
-                  >
-                    Modifier
-                  </button>
-                </div>
-              ) : (
-                <button type="button" className={styles.add} onClick={() => setPicking('home')}>
-                  Définir Maison
-                </button>
-              )}
-            </li>
-            <li>
-              {saved.work ? (
-                <div className={styles.savedRow}>
-                  <PlaceButton
-                    place={saved.work}
-                    prefix="Travail"
-                    onClick={() => onChoose(saved.work!)}
-                  />
-                  <button
-                    type="button"
-                    className={styles.edit}
-                    aria-label="Modifier Travail"
-                    onClick={() => setPicking('work')}
-                  >
-                    Modifier
-                  </button>
-                </div>
-              ) : (
-                <button type="button" className={styles.add} onClick={() => setPicking('work')}>
-                  Définir Travail
-                </button>
-              )}
-            </li>
-          </ul>
-
-          {saved.recents.length > 0 && (
-            <section aria-labelledby="destination-recents">
-              <h3 id="destination-recents" className={styles.subtitle}>
-                Récents
-              </h3>
-              <ul className={styles.list} aria-label="Récents">
-                {saved.recents.map((place) => (
-                  <li key={`${place.label}-${place.coordinates.latitude}`}>
-                    <PlaceButton place={place} onClick={() => onChoose(place)} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <PinLegend />
-        </>
-      )}
-    </div>
-  );
-}
-
-function DestinationResults({
-  destination,
+function NearestParkings({
   parkings,
-  onLeave,
-  onChangeDestination,
   onParkingSelect,
 }: {
-  destination: Place;
   parkings: readonly ParkingSummary[] | null;
-  onLeave: () => void;
-  onChangeDestination: () => void;
   onParkingSelect: (id: ParkingId) => void;
 }) {
-  const nearest = [...(parkings ?? [])]
+  if (parkings === null) {
+    return (
+      <p className={styles.status} role="status">
+        Recherche des parkings autour de cette destination…
+      </p>
+    );
+  }
+  const nearest = [...parkings]
     .sort((a, b) => a.distanceMeters - b.distanceMeters)
     .slice(0, NEAREST);
-
+  if (nearest.length === 0) {
+    return (
+      <p className={styles.status}>Aucun parking gratuit trouvé autour de cette destination.</p>
+    );
+  }
   return (
-    <div className={styles.results}>
-      <div className={styles.resultsHeader}>
-        <button type="button" className={styles.destination} onClick={onChangeDestination}>
-          <span className={styles.destinationCaption}>Autour de</span>
-          <h2 className={styles.destinationName}>{destination.label}</h2>
-        </button>
-        <IconButton label="Revenir autour de moi" variant="plain" onClick={onLeave}>
-          <CloseIcon />
-        </IconButton>
-      </div>
-      {parkings === null ? (
-        <p className={styles.empty} role="status">
-          Recherche des parkings autour de cette destination…
-        </p>
-      ) : nearest.length === 0 ? (
-        <p className={styles.empty}>Aucun parking gratuit trouvé autour de cette destination.</p>
-      ) : (
-        <ul className={styles.list} aria-label="Parkings les plus proches à pied">
-          {nearest.map((parking) => (
-            <li key={parking.id}>
-              <button
-                type="button"
-                className={styles.row}
-                onClick={() => onParkingSelect(parking.id)}
-              >
-                <span className={styles.walk}>
-                  <strong>{walkingMinutes(parking.distanceMeters)} min</strong> à pied
-                </span>
-                <span className={styles.rowName}>{parking.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ul className={styles.group} aria-label="Parkings les plus proches à pied">
+      {nearest.map((parking) => (
+        <li key={parking.id}>
+          <button
+            type="button"
+            className={styles.parking}
+            onClick={() => onParkingSelect(parking.id)}
+          >
+            <span className={styles.walk}>
+              <strong>{walkingMinutes(parking.distanceMeters)} min</strong> à pied
+            </span>
+            <span className={styles.parkingName}>{parking.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

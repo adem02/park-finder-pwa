@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { CurrentUser } from '@domain/user/current-user';
 import type { UserProfile } from '@domain/user/user-profile';
 import { Avatar } from '../../components/avatar';
-import { ChevronRightIcon, ShieldIcon, SlidersIcon, TrophyIcon } from '../../components/icons';
+import { ChevronRightIcon, GearIcon, ShieldIcon, TrophyIcon } from '../../components/icons';
 import { Skeleton, SkeletonGroup } from '../../components/skeleton';
 import { formatPoints, formatRank } from '../../format/format-rank';
 import { useCountUp } from '../../hooks/use-count-up';
@@ -38,7 +38,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
           aria-label="Réglages"
           title="Réglages"
         >
-          <SlidersIcon />
+          <GearIcon />
         </Link>
       </header>
 
