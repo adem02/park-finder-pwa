@@ -8,6 +8,9 @@
   height: 18px;
   border-radius: var(--radius-full);
   background: var(--color-primary);
-  border: 3px solid var(--color-surface);
-  box-shadow: 0 0 0 6px var(--color-primary-surface);
+  /* Anneau blanc dans les deux thèmes, halo de la couleur primaire : la position flotte sur la carte. */
+  border: 3px solid var(--color-on-scrim);
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--color-primary) 18%, transparent),
+    0 2px 6px var(--color-scrim);
 }

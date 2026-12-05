@@ -11,6 +11,7 @@ import { useNow } from '../../hooks/use-now';
 import { LazyMapView } from '../../map/lazy-map-view';
 import type { MapViewHandle } from '../../map/map-view';
 import { ParkingFeaturePresenter } from '../../map/parking-feature.presenter';
+import { useTheme } from '../../theme/theme-provider';
 import { useUserLocation } from '../location/use-user-location';
 import type { useDuplicateCheck } from './use-duplicate-check';
 import styles from './add-parking.module.css';
@@ -39,6 +40,7 @@ export function LocationStep({
   onCenterChange,
 }: LocationStepProps) {
   const mapRef = useRef<MapViewHandle>(null);
+  const { theme, preferences } = useTheme();
   const location = useUserLocation();
   const now = useNow();
 
@@ -66,6 +68,9 @@ export function LocationStep({
       <div className={styles.mapArea}>
         <Suspense fallback={<div className={styles.mapPlaceholder} aria-hidden="true" />}>
           <LazyMapView
+            theme={theme}
+            pinStyle={preferences.pinStyle}
+            cluster={false}
             ref={mapRef}
             initialCenter={initialCenter}
             pins={pins}

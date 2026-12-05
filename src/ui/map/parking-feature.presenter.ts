@@ -10,6 +10,10 @@ export type ParkingPinProperties = {
   partial: boolean;
   pinState: PinState;
   selected: boolean;
+  /** Étiquette du pin sélectionné : places libres signalées, sinon places totales. */
+  label: string;
+  /** Texte d'une bulle (style « Bulles ») : « 42 », « ~8 » (info ancienne), « 0 », « ? ». */
+  spots: string;
 };
 
 export type ParkingPinFeature = {
@@ -24,6 +28,12 @@ export type ParkingPinCollection = {
   features: ParkingPinFeature[];
 };
 
+const spotsText = (state: PinState, free: number | null): string => {
+  if (state === 'unknown' || free === null) return '?';
+  if (state === 'full') return '0';
+  return state === 'stale' ? `~${free}` : `${free}`;
+};
+
 /** Transforme des parkings du domaine en GeoJSON pour MapLibre. Aucune règle métier ici. */
 export class ParkingFeaturePresenter {
   static toFeatureCollection(
@@ -33,21 +43,27 @@ export class ParkingFeaturePresenter {
   ): ParkingPinCollection {
     return {
       type: 'FeatureCollection',
-      features: parkings.map((parking) => ({
-        type: 'Feature',
-        id: parking.id,
-        geometry: {
-          type: 'Point',
-          coordinates: [parking.coordinates.longitude, parking.coordinates.latitude],
-        },
-        properties: {
+      features: parkings.map((parking) => {
+        const pinState = parking.pinState(now);
+        const free = parking.availability.spotsAt(now);
+        return {
+          type: 'Feature',
           id: parking.id,
-          kind: parking.kind,
-          partial: parking.freeConditions.pricing === 'partial',
-          pinState: parking.pinState(now),
-          selected: parking.id === selectedId,
-        },
-      })),
+          geometry: {
+            type: 'Point',
+            coordinates: [parking.coordinates.longitude, parking.coordinates.latitude],
+          },
+          properties: {
+            id: parking.id,
+            kind: parking.kind,
+            partial: parking.freeConditions.pricing === 'partial',
+            pinState,
+            selected: parking.id === selectedId,
+            label: `${parking.name} · ${free ?? parking.totalSpots} pl.`,
+            spots: spotsText(pinState, free),
+          },
+        };
+      }),
     };
   }
 }

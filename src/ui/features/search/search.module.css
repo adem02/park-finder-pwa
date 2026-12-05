@@ -50,16 +50,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
   padding: 0 10px 0 12px;
   border: 0;
   border-radius: var(--radius-full);
   font: var(--text-caption);
   font-weight: 600;
   white-space: nowrap;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  min-height: 40px;
+  color: var(--color-primary-text);
+  background: var(--color-surface-floating);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 30%, transparent),
+    var(--shadow-floating);
+  backdrop-filter: blur(16px);
   cursor: pointer;
 }
 

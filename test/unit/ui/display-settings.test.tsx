@@ -60,4 +60,14 @@ describe('Affichage dans le Profil (choix provisoire avant la page Réglages)', 
     expect(document.documentElement.dataset.textSize).toBe('tres-grande');
     expect(preferences.read().textSize).toBe('tres-grande');
   });
+
+  it('propose le style des pins, Halo par défaut, et garde le choix Bulles', async () => {
+    const { preferences } = renderProfile();
+
+    const group = await screen.findByRole('group', { name: 'Style des pins' });
+    expect(within(group).getByRole('radio', { name: 'Halo' })).toBeChecked();
+    fireEvent.click(within(group).getByRole('radio', { name: 'Bulles' }));
+
+    expect(preferences.read().pinStyle).toBe('bulles');
+  });
 });

@@ -1,4 +1,4 @@
-import type { TextSize, ThemePreference } from '@application/ports/preferences.port';
+import type { PinStyle, TextSize, ThemePreference } from '@application/ports/preferences.port';
 import { ChoiceChips, type Choice } from '../../components/choice-chips';
 import { useTheme } from '../../theme/theme-provider';
 import styles from './profile.module.css';
@@ -16,8 +16,13 @@ const TEXT_SIZES: readonly Choice<TextSize>[] = [
   { value: 'tres-grande', label: 'Très grande' },
 ];
 
+const PIN_STYLES: readonly Choice<PinStyle>[] = [
+  { value: 'halo', label: 'Halo' },
+  { value: 'bulles', label: 'Bulles' },
+];
+
 /**
- * Thème et taille du texte, en attendant la page Réglages (chantier 6, docs/proposals.md P6) :
+ * Thème, taille du texte et style des pins, en attendant la page Réglages (chantier 6, docs/proposals.md P6) :
  * de quoi essayer Soleil et Lune dès les fondations.
  */
 export function DisplaySettings() {
@@ -42,6 +47,12 @@ export function DisplaySettings() {
         options={TEXT_SIZES}
         value={preferences.textSize}
         onChange={(textSize) => setPreferences({ ...preferences, textSize })}
+      />
+      <ChoiceChips
+        legend="Style des pins"
+        options={PIN_STYLES}
+        value={preferences.pinStyle}
+        onChange={(pinStyle) => setPreferences({ ...preferences, pinStyle })}
       />
     </section>
   );

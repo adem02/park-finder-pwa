@@ -23,6 +23,7 @@ import { nearbyErrorMessage } from '../search/messages';
 import { useNearbyParkings } from '../search/use-nearby-parkings';
 import { ParkingPreviewCard } from './parking-preview-card';
 import { PinLegend } from './pin-legend';
+import { useTheme } from '../../theme/theme-provider';
 import styles from './map-page.module.css';
 
 /** Au premier point GPS, on recentre seulement si la carte en est loin (dernière position périmée). */
@@ -35,6 +36,7 @@ const FIRST_FIX_RECENTER_METERS = 30;
  */
 export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
   const { dataSource } = useContainer();
+  const { theme, preferences } = useTheme();
   const { locateUser } = useUseCases();
   const live = useLivePosition();
   const [initialCenter] = useState<CoordinatesSnapshot>(
@@ -93,6 +95,8 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
       <Suspense fallback={<div className={styles.mapPlaceholder} aria-hidden="true" />}>
         <MapView
           ref={mapRef}
+          theme={theme}
+          pinStyle={preferences.pinStyle}
           initialCenter={initialCenter}
           pins={pins}
           userPosition={userPosition}
@@ -141,11 +145,7 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
           >
             <PlusIcon width={26} height={26} />
           </Link>
-          <IconButton
-            label="Me localiser"
-            onClick={() => void recenter()}
-            disabled={locating}
-          >
+          <IconButton label="Me localiser" onClick={() => void recenter()} disabled={locating}>
             <LocateIcon />
           </IconButton>
         </div>
