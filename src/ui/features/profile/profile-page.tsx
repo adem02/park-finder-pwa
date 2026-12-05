@@ -61,6 +61,9 @@ export function ProfilePage({ user }: ProfilePageProps) {
       <Link to="/confidentialite" className={styles.legal}>
         Politique de confidentialité
       </Link>
+      <Link to="/sources" className={styles.legal}>
+        Sources des données
+      </Link>
     </main>
   );
 }

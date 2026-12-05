@@ -73,10 +73,12 @@ export function MapView({
       style: MAP_STYLE_URL,
       center: [initialCenter.longitude, initialCenter.latitude],
       zoom: DEFAULT_ZOOM,
-      // Les parkings importés viennent d'OpenStreetMap (ODbL) : crédit obligatoire, à côté du fond de carte.
+      // Les lieux importés viennent de données ouvertes (OSM sous ODbL, IGN et collectivités sous Licence
+      // Ouverte) : crédit obligatoire à côté du fond de carte, détaillé sur la page /sources.
       attributionControl: {
         compact: true,
-        customAttribution: 'Parkings © contributeurs OpenStreetMap',
+        customAttribution:
+          'Parkings © contributeurs OpenStreetMap, IGN, collectivités · <a href="/sources">Sources</a>',
       },
     });
 
