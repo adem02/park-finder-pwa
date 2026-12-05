@@ -2,10 +2,10 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 
-const fromSrc = (path: string): string =>
-  fileURLToPath(new URL(`./src/${path}`, import.meta.url));
+const fromSrc = (path: string): string => fileURLToPath(new URL(`./src/${path}`, import.meta.url));
 
 const DAY_IN_SECONDS = 24 * 60 * 60;
 
@@ -35,7 +35,15 @@ function preconnectApi(): Plugin {
   };
 }
 
+/** Version affichée dans les Réglages (« Version 0.1.0 »). */
+const APP_VERSION = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+    version: string;
+  }
+).version;
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   server: { port: DEV_PORT, strictPort: true },
   preview: { port: PREVIEW_PORT, strictPort: true },
   build: {
@@ -45,7 +53,11 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'maplibre-vendor', test: /node_modules[\\/]maplibre-gl[\\/]/, priority: 30 },
-            { name: 'react-vendor', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/, priority: 20 },
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
             { name: 'tanstack-vendor', test: /node_modules[\\/]@tanstack[\\/]/, priority: 20 },
           ],
         },

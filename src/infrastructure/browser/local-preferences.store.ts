@@ -1,5 +1,8 @@
+import { SEARCH_RADIUS_VALUES } from '@domain/geo/search-radius';
 import {
   DEFAULT_DISPLAY_PREFERENCES,
+  DEFAULT_PRICINGS,
+  NAV_APPS,
   FREE_SCHEMAS,
   PIN_STYLES,
   TEXT_SIZES,
@@ -46,6 +49,21 @@ export class LocalPreferencesStore implements PreferencesStore {
         textSize: pick(TEXT_SIZES, record.textSize, DEFAULT_DISPLAY_PREFERENCES.textSize),
         pinStyle: pick(PIN_STYLES, record.pinStyle, DEFAULT_DISPLAY_PREFERENCES.pinStyle),
         freeSchema: pick(FREE_SCHEMAS, record.freeSchema, DEFAULT_DISPLAY_PREFERENCES.freeSchema),
+        navApp: pick(NAV_APPS, record.navApp, DEFAULT_DISPLAY_PREFERENCES.navApp),
+        defaultPricing: pick(
+          DEFAULT_PRICINGS,
+          record.defaultPricing,
+          DEFAULT_DISPLAY_PREFERENCES.defaultPricing,
+        ),
+        defaultRadius: pick(
+          SEARCH_RADIUS_VALUES as readonly number[],
+          record.defaultRadius,
+          DEFAULT_DISPLAY_PREFERENCES.defaultRadius,
+        ),
+        liveLocation:
+          typeof record.liveLocation === 'boolean'
+            ? record.liveLocation
+            : DEFAULT_DISPLAY_PREFERENCES.liveLocation,
       };
     } catch {
       return DEFAULT_DISPLAY_PREFERENCES;

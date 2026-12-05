@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { ParkingSummary } from '@domain/parking/parking-summary';
 import { useUseCases } from '../../app/container-context';
 import { Button } from '../../components/button';
@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/theme-provider';
 import { DirectionsSheet } from '../parking/directions-sheet';
 import { FreeNow } from '../parking/free-now/free-now';
 import { PARKING_KIND_LABELS } from '../parking/parking-kind-labels';
+import { useGoThere } from '../parking/use-go-there';
 import styles from './parking-preview-card.module.css';
 
 interface ParkingPreviewCardProps {
@@ -26,11 +27,11 @@ interface ParkingPreviewCardProps {
 export function ParkingPreviewCard({ parking, now, onClose }: ParkingPreviewCardProps) {
   const { getDirections } = useUseCases();
   const { preferences } = useTheme();
-  const [directionsOpen, setDirectionsOpen] = useState(false);
   const directions = useMemo(
     () => getDirections.execute({ destination: parking.coordinates, label: parking.name }),
     [getDirections, parking],
   );
+  const goThere = useGoThere(directions);
 
   const spots = parking.availability.spotsAt(now);
   const reportedAt = parking.availability.reportedAt;
@@ -81,7 +82,7 @@ export function ParkingPreviewCard({ parking, now, onClose }: ParkingPreviewCard
       </ul>
 
       <div className={styles.actions}>
-        <Button block onClick={() => setDirectionsOpen(true)}>
+        <Button block onClick={goThere.go}>
           Y aller
         </Button>
         <Link
@@ -93,11 +94,7 @@ export function ParkingPreviewCard({ parking, now, onClose }: ParkingPreviewCard
         </Link>
       </div>
 
-      <DirectionsSheet
-        open={directionsOpen}
-        links={directions}
-        onClose={() => setDirectionsOpen(false)}
-      />
+      <DirectionsSheet open={goThere.sheetOpen} links={directions} onClose={goThere.closeSheet} />
     </article>
   );
 }

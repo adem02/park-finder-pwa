@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import { CurrentUser, type CurrentUserSnapshot } from '@domain/user/current-user';
 import { DEMO_USER } from '@infrastructure/in-memory/in-memory-parking.store';
-import { ProfilePage } from '@ui/features/profile/profile-page';
+import { SettingsPage } from '@ui/features/settings/settings-page';
 import { sessionKeys } from '@ui/query/query-keys';
 import { createTestContainer, renderInApp } from '../../support/render-in-app';
 
@@ -19,7 +19,7 @@ const snapshot = (photoUrl: string | null): CurrentUserSnapshot => ({
 const open = (photoUrl: string | null = null) => {
   const { container } = createTestContainer([]);
   const view = renderInApp(
-    <ProfilePage user={CurrentUser.fromSnapshot(snapshot(photoUrl))} />,
+    <SettingsPage user={CurrentUser.fromSnapshot(snapshot(photoUrl))} />,
     container,
   );
   view.queryClient.setQueryData(sessionKeys.current, snapshot(photoUrl));

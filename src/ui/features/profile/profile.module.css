@@ -305,11 +305,6 @@
   white-space: nowrap;
 }
 
-.legal {
-  justify-self: center;
-  font: var(--text-caption);
-  color: var(--color-text-secondary);
-}
 
 .deleteSheet {
   display: grid;
@@ -344,3 +339,16 @@
   display: grid;
   gap: var(--space-md);
 }
+
+/* Bouton rond « Réglages » dans la carte de l'utilisateur. */
+.settingsButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  color: var(--color-primary-text);
+  background: var(--color-primary-surface);
+}
+

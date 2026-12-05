@@ -36,9 +36,16 @@ describe('LocalPreferencesStore', () => {
     const storage = new MemoryStorage();
     const store = new LocalPreferencesStore(asStorage(storage));
 
-    store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'bulles', freeSchema: 'frise' });
+    store.write({
+      ...DEFAULT_DISPLAY_PREFERENCES,
+      theme: 'lune',
+      textSize: 'grande',
+      pinStyle: 'bulles',
+      freeSchema: 'frise',
+    });
 
     expect(store.read()).toEqual({
+      ...DEFAULT_DISPLAY_PREFERENCES,
       theme: 'lune',
       textSize: 'grande',
       pinStyle: 'bulles',
@@ -46,6 +53,7 @@ describe('LocalPreferencesStore', () => {
     });
     expect(JSON.parse(storage.items.get('placegratos:preferences') ?? '')).toEqual({
       v: 1,
+      ...DEFAULT_DISPLAY_PREFERENCES,
       theme: 'lune',
       textSize: 'grande',
       pinStyle: 'bulles',
@@ -71,10 +79,44 @@ describe('LocalPreferencesStore', () => {
     storage.setItem('placegratos:preferences', '{"v":1,"theme":"rose","textSize":"grande"}');
 
     expect(new LocalPreferencesStore(asStorage(storage)).read()).toEqual({
-      theme: 'auto',
+      ...DEFAULT_DISPLAY_PREFERENCES,
       textSize: 'grande',
-      pinStyle: 'halo',
-      freeSchema: 'cadran',
+    });
+  });
+
+  it('lit les réglages de conduite et de position, et leurs défauts', () => {
+    const storage = new MemoryStorage();
+    const store = new LocalPreferencesStore(asStorage(storage));
+    expect(store.read()).toMatchObject({
+      navApp: 'ask',
+      defaultPricing: 'free',
+      defaultRadius: 2000,
+      liveLocation: true,
+    });
+
+    store.write({
+      ...DEFAULT_DISPLAY_PREFERENCES,
+      navApp: 'waze',
+      defaultPricing: 'all',
+      defaultRadius: 5000,
+      liveLocation: false,
+    });
+    expect(store.read()).toMatchObject({
+      navApp: 'waze',
+      defaultPricing: 'all',
+      defaultRadius: 5000,
+      liveLocation: false,
+    });
+
+    storage.setItem(
+      'placegratos:preferences',
+      '{"v":1,"navApp":"tomtom","defaultPricing":"partial","defaultRadius":3000,"liveLocation":"oui"}',
+    );
+    expect(store.read()).toMatchObject({
+      navApp: 'ask',
+      defaultPricing: 'free',
+      defaultRadius: 2000,
+      liveLocation: true,
     });
   });
 
@@ -103,7 +145,7 @@ describe('LocalPreferencesStore', () => {
     for (const storage of [null, asStorage(brokenStorage)]) {
       const store = new LocalPreferencesStore(storage);
       expect(() =>
-        store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'halo', freeSchema: 'cadran' }),
+        store.write({ ...DEFAULT_DISPLAY_PREFERENCES, theme: 'lune', textSize: 'grande' }),
       ).not.toThrow();
       expect(() => store.cacheResolvedTheme('lune', null)).not.toThrow();
       expect(store.read()).toEqual(DEFAULT_DISPLAY_PREFERENCES);
@@ -128,12 +170,7 @@ describe('InMemoryPreferencesStore', () => {
 
     store.cacheResolvedTheme('lune', null);
 
-    expect(store.read()).toEqual({
-      theme: 'lune',
-      textSize: 'normale',
-      pinStyle: 'halo',
-      freeSchema: 'cadran',
-    });
+    expect(store.read()).toEqual({ ...DEFAULT_DISPLAY_PREFERENCES, theme: 'lune' });
     expect(store.cached).toEqual({ theme: 'lune', until: null });
   });
 });
@@ -151,7 +188,7 @@ describe('LocalPreferencesStore, stockage bloqué par le navigateur', () => {
       const store = new LocalPreferencesStore();
       expect(store.read()).toEqual(DEFAULT_DISPLAY_PREFERENCES);
       expect(() =>
-        store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'halo', freeSchema: 'cadran' }),
+        store.write({ ...DEFAULT_DISPLAY_PREFERENCES, theme: 'lune', textSize: 'grande' }),
       ).not.toThrow();
       expect(() => store.cacheResolvedTheme('lune', null)).not.toThrow();
     } finally {

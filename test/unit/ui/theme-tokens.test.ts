@@ -73,8 +73,10 @@ describe('jetons de couleur', () => {
   });
 
   it('aucun module CSS n’écrit de couleur en dur (elle ne suivrait pas le thème)', () => {
-    // Exceptions : texte blanc sur le voile noir d'une photo, ombre portée posée sur la carte.
+    // Exceptions : texte blanc sur le voile noir d'une photo, ombre portée posée sur la carte,
+    // Aperçus des thèmes dans les Réglages : un aperçu Soleil reste clair même en Lune.
     const ALLOWED = new Set([
+      'features/settings/settings.module.css',
       'features/parking/parking-details-page.module.css',
       'features/add-parking/add-parking.module.css:drop-shadow',
     ]);

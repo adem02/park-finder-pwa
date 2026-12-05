@@ -8,7 +8,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
-import type { ParkingFilters } from '@domain/search/parking-filters';
+import { ParkingFilters } from '@domain/search/parking-filters';
 import type { CurrentUser } from '@domain/user/current-user';
 import { isOAuthErrorCode, type OAuthErrorCode } from '../features/auth/oauth-error';
 import { validateRedirectSearch } from '../features/auth/redirect-search';
@@ -20,6 +20,7 @@ import {
   validateFiltersSearch,
 } from '../features/search/filters-search';
 import { ListPage } from '../features/search/list-page';
+import { useTheme } from '../theme/theme-provider';
 import { PageLoading } from './page-loading';
 import { NotFound, RootLayout } from './root-layout';
 import { TabsLayout } from './tabs-layout';
@@ -69,6 +70,10 @@ const ParkingDetailsPage = lazyRouteComponent(
 const LeaderboardPage = lazyRouteComponent(
   () => import('../features/profile/leaderboard-page'),
   'LeaderboardPage',
+);
+const SettingsPage = lazyRouteComponent(
+  () => import('../features/settings/settings-page'),
+  'SettingsPage',
 );
 const ProfilePage = lazyRouteComponent(
   () => import('../features/profile/profile-page'),
@@ -174,20 +179,30 @@ const tabsRoute = createRoute({
 function useUrlFilters(from: '/' | '/list') {
   const search = tabsRoute.useSearch();
   const navigate = useNavigate({ from });
-  const filters = useMemo(() => filtersFromSearch(search), [search]);
+  // Rayon et gratuité par défaut choisis dans les Réglages : l'URL ne garde que ce qui s'en écarte.
+  const { preferences } = useTheme();
+  const defaults = useMemo(() => {
+    const base = ParkingFilters.create({
+      radiusMeters: preferences.defaultRadius,
+      pricing: preferences.defaultPricing,
+    });
+    return base.ok ? base.value : ParkingFilters.DEFAULT;
+  }, [preferences.defaultRadius, preferences.defaultPricing]);
+  const filters = useMemo(() => filtersFromSearch(search, defaults), [search, defaults]);
   const setFilters = useCallback(
-    (next: ParkingFilters) => void navigate({ search: toFiltersSearch(next), replace: true }),
-    [navigate],
+    (next: ParkingFilters) =>
+      void navigate({ search: toFiltersSearch(next, defaults), replace: true }),
+    [navigate, defaults],
   );
-  return { filters, setFilters };
+  return { filters, setFilters, defaults };
 }
 
 const mapRoute = createRoute({
   getParentRoute: () => tabsRoute,
   path: '/',
   component: function MapRoute() {
-    const { filters, setFilters } = useUrlFilters('/');
-    return <MapPage filters={filters} onFiltersChange={setFilters} />;
+    const { filters, setFilters, defaults } = useUrlFilters('/');
+    return <MapPage filters={filters} defaults={defaults} onFiltersChange={setFilters} />;
   },
 });
 
@@ -195,8 +210,8 @@ const listRoute = createRoute({
   getParentRoute: () => tabsRoute,
   path: '/list',
   component: function ListRoute() {
-    const { filters, setFilters } = useUrlFilters('/list');
-    return <ListPage filters={filters} onFiltersChange={setFilters} />;
+    const { filters, setFilters, defaults } = useUrlFilters('/list');
+    return <ListPage filters={filters} defaults={defaults} onFiltersChange={setFilters} />;
   },
 });
 
@@ -221,6 +236,19 @@ const leaderboardRoute = createRoute({
       return <LeaderboardPage user={session} />;
     },
     { preload: LeaderboardPage.preload },
+  ),
+});
+
+/** Réglages, ouverts depuis la carte du profil (hors onglets, bouton Retour). */
+const settingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reglages',
+  component: Object.assign(
+    function SettingsRoute() {
+      const { session } = appRoute.useRouteContext();
+      return <SettingsPage user={session} />;
+    },
+    { preload: SettingsPage.preload },
   ),
 });
 
@@ -269,6 +297,7 @@ export const routeTree = rootRoute.addChildren([
     tabsRoute.addChildren([mapRoute, listRoute, profileRoute]),
     addParkingRoute,
     leaderboardRoute,
+    settingsRoute,
     parkingRoute,
     parkingCommentsRoute,
     moderationRoute,
