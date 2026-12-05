@@ -37,11 +37,7 @@ const apiDetails = {
     {
       id: 'c1',
       content: 'Souvent des places le matin.',
-      author: {
-        id: 'u2',
-        username: 'theo51',
-        photoUrl: 'https://res.cloudinary.com/demo/theo.jpg',
-      },
+      author: { id: 'u2', username: 'theo51', photoUrl: 'https://res.cloudinary.com/demo/theo.jpg' },
       createdAt: minutesAgo(60).toISOString(),
     },
   ],
@@ -70,15 +66,11 @@ describe('HttpParkingGateway.getDetails', () => {
     expect(parking.votes.userVote).toBe('UPVOTE');
     expect(parking.isVerified()).toBe(true);
     expect(parking.availableSpotsAt(NOW)).toBe(12);
-    expect(parking.recentComments[0]?.author.photoUrl).toBe(
-      'https://res.cloudinary.com/demo/theo.jpg',
-    );
+    expect(parking.recentComments[0]?.author.photoUrl).toBe('https://res.cloudinary.com/demo/theo.jpg');
   });
 
   it('renvoie NotFoundError sur un 404', async () => {
-    const fetchFn = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse({ message: 'Not found' }, 404));
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ message: 'Not found' }, 404));
 
     const result = await new HttpParkingGateway(clientWith(fetchFn)).getDetails('inconnu');
 
@@ -100,10 +92,7 @@ describe('HttpParkingGateway.reportAvailability', () => {
   it('envoie POST /parkings/:id/report avec availableSpots, 0 compris', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(emptyResponse());
 
-    const result = await new HttpParkingGateway(clientWith(fetchFn)).reportAvailability(
-      'p-42',
-      spotsOf(0),
-    );
+    const result = await new HttpParkingGateway(clientWith(fetchFn)).reportAvailability('p-42', spotsOf(0));
 
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(url).toBe(`${BASE}/parkings/p-42/report`);
@@ -115,14 +104,9 @@ describe('HttpParkingGateway.reportAvailability', () => {
   it('remonte le message de validation de l’API sur un 400', async () => {
     const fetchFn = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(
-        jsonResponse({ statusCode: 400, message: ['availableSpots must not be less than 1'] }, 400),
-      );
+      .mockResolvedValue(jsonResponse({ statusCode: 400, message: ['availableSpots must not be less than 1'] }, 400));
 
-    const result = await new HttpParkingGateway(clientWith(fetchFn)).reportAvailability(
-      'p-42',
-      spotsOf(0),
-    );
+    const result = await new HttpParkingGateway(clientWith(fetchFn)).reportAvailability('p-42', spotsOf(0));
 
     expect(!result.ok && result.error).toBeInstanceOf(BadRequestError);
     expect(!result.ok && result.error.kind === 'BadRequest' && result.error.details).toBe(
@@ -153,9 +137,7 @@ describe('HttpVoteGateway', () => {
   });
 
   it('renvoie ConflictError sur un 409 (vote déjà enregistré)', async () => {
-    const fetchFn = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse({ message: 'Already voted' }, 409));
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ message: 'Already voted' }, 409));
 
     const result = await new HttpVoteGateway(clientWith(fetchFn)).vote('p-42', 'UPVOTE');
 
@@ -177,9 +159,7 @@ describe('HttpCommentGateway', () => {
   });
 
   it('n’envoie pas de curseur pour la première page', async () => {
-    const fetchFn = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse({ items: [], nextCursor: null }));
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ items: [], nextCursor: null }));
 
     await new HttpCommentGateway(clientWith(fetchFn)).list('p-42', null);
 

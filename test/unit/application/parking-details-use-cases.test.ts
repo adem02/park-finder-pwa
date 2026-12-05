@@ -78,9 +78,7 @@ describe('ReportAvailability', () => {
   const parkingGateway = () => ({
     findNearby: vi.fn<ParkingGateway['findNearby']>(),
     getDetails: vi.fn<ParkingGateway['getDetails']>(),
-    reportAvailability: vi
-      .fn<ParkingGateway['reportAvailability']>()
-      .mockResolvedValue(ok(undefined)),
+    reportAvailability: vi.fn<ParkingGateway['reportAvailability']>().mockResolvedValue(ok(undefined)),
     add: vi.fn<ParkingGateway['add']>(),
     delete: vi.fn<ParkingGateway['delete']>(),
     addPhotos: vi.fn<ParkingGateway['addPhotos']>(),
@@ -95,10 +93,7 @@ describe('ReportAvailability', () => {
       spots: 0,
     });
 
-    expect(gateway.reportAvailability).toHaveBeenCalledWith(
-      'parking-1',
-      expect.objectContaining({ value: 0 }),
-    );
+    expect(gateway.reportAvailability).toHaveBeenCalledWith('parking-1', expect.objectContaining({ value: 0 }));
     expect(result.ok && result.value.pinState(NOW)).toBe('full');
     expect(result.ok && result.value.availability.reportedAt).toEqual(NOW);
   });
@@ -139,10 +134,7 @@ describe('PostComment', () => {
 
     await new PostComment(gateway).execute({ parkingId: 'p1', content: '  Très pratique  ' });
 
-    expect(gateway.post).toHaveBeenCalledWith(
-      'p1',
-      expect.objectContaining({ value: 'Très pratique' }),
-    );
+    expect(gateway.post).toHaveBeenCalledWith('p1', expect.objectContaining({ value: 'Très pratique' }));
   });
 
   it('refuse un commentaire vide sans appeler le serveur', async () => {

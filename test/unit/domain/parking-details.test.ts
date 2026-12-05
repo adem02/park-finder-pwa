@@ -57,8 +57,6 @@ describe('ParkingDetails', () => {
 
     expect(someParkingDetails({ photos: [] }).remainingPhotoSlots).toBe(3);
     expect(someParkingDetails({ photos: [photo('a'), photo('b')] }).remainingPhotoSlots).toBe(1);
-    expect(
-      someParkingDetails({ photos: [photo('a'), photo('b'), photo('c')] }).remainingPhotoSlots,
-    ).toBe(0);
+    expect(someParkingDetails({ photos: [photo('a'), photo('b'), photo('c')] }).remainingPhotoSlots).toBe(0);
   });
 });

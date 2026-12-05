@@ -39,11 +39,7 @@ describe('ParkingPreviewCard', () => {
 
   it('affiche le badge « Vérifié » si le score dépasse 10', async () => {
     render(
-      <ParkingPreviewCard
-        parking={aParking({ score: ParkingScore.of(11, 0) })}
-        now={NOW}
-        onClose={() => {}}
-      />,
+      <ParkingPreviewCard parking={aParking({ score: ParkingScore.of(11, 0) })} now={NOW} onClose={() => {}} />,
     );
 
     expect(await screen.findByText('Vérifié')).toBeInTheDocument();
@@ -51,11 +47,7 @@ describe('ParkingPreviewCard', () => {
 
   it('n’affiche pas le badge « Vérifié » à 10 ou moins', async () => {
     render(
-      <ParkingPreviewCard
-        parking={aParking({ score: ParkingScore.of(10, 0) })}
-        now={NOW}
-        onClose={() => {}}
-      />,
+      <ParkingPreviewCard parking={aParking({ score: ParkingScore.of(10, 0) })} now={NOW} onClose={() => {}} />,
     );
 
     await screen.findByRole('heading', { name: 'Parking Erlon' });
@@ -65,10 +57,7 @@ describe('ParkingPreviewCard', () => {
   it('mène à la page détail du parking', async () => {
     render(<ParkingPreviewCard parking={aParking({ id: 'p-42' })} now={NOW} onClose={() => {}} />);
 
-    expect(await screen.findByRole('link', { name: /Voir le détail/ })).toHaveAttribute(
-      'href',
-      '/parking/p-42',
-    );
+    expect(await screen.findByRole('link', { name: /Voir le détail/ })).toHaveAttribute('href', '/parking/p-42');
   });
 
   it('se ferme avec le bouton « Fermer »', async () => {

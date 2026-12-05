@@ -18,11 +18,7 @@ const newParking = () => {
   return result.value;
 };
 
-const photo = {
-  blob: new Blob(['jpeg'], { type: 'image/jpeg' }),
-  fileName: 'entree.jpg',
-  previewUrl: 'blob:x',
-};
+const photo = { blob: new Blob(['jpeg'], { type: 'image/jpeg' }), fileName: 'entree.jpg', previewUrl: 'blob:x' };
 
 const gatewayWith = (fetchFn: typeof fetch) =>
   new HttpParkingGateway(new FetchHttpClient({ baseUrl: BASE, fetchFn, isOnline: () => true }));
@@ -81,10 +77,7 @@ describe('HttpParkingGateway.add', () => {
     // Totalement gratuit : aucune condition envoyée.
     expect(form.get('pricing')).toBe('free');
     expect(form.get('freeWindows')).toBeNull();
-    expect(JSON.parse(form.get('coordinates') as string)).toEqual({
-      latitude: 49.2627,
-      longitude: 4.0287,
-    });
+    expect(JSON.parse(form.get('coordinates') as string)).toEqual({ latitude: 49.2627, longitude: 4.0287 });
     expect((form.getAll('photos')[0] as File).name).toBe('entree.jpg');
   });
 

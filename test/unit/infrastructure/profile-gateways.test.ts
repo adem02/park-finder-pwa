@@ -25,9 +25,7 @@ const apiProfile = {
     progressToNextLevel: 7,
     pointsToNextLevel: 93,
   },
-  badges: [
-    { id: 'b1', name: 'Explorer', description: '10 parkings', iconUrl: 'https://cdn/explorer.png' },
-  ],
+  badges: [{ id: 'b1', name: 'Explorer', description: '10 parkings', iconUrl: 'https://cdn/explorer.png' }],
   rank: { rank: 4, percentile: '10%', monthlyPoints: 120 },
   recentParkings: [{ id: 'p1', name: 'Parking Erlon', score: 9, votesCount: 11 }],
 };
@@ -71,11 +69,7 @@ describe('InMemoryProfileGateway (démo)', () => {
 
     // 1 parking (20) + 1 signalement (5) + 1 vote (1)
     expect(profile.ok && profile.value.level.points).toBe(26);
-    expect(profile.ok && profile.value.stats).toEqual({
-      parkingsAdded: 1,
-      reportsCount: 1,
-      votesCount: 1,
-    });
+    expect(profile.ok && profile.value.stats).toEqual({ parkingsAdded: 1, reportsCount: 1, votesCount: 1 });
     expect(profile.ok && profile.value.recentParkings).toEqual([
       { id: 'mine', name: 'Parking Erlon', score: 3, votesCount: 5 },
     ]);

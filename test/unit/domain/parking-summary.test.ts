@@ -19,19 +19,13 @@ describe('ParkingSummary', () => {
     });
 
     it('est rouge (« full ») quand il est signalé plein, même ancien', () => {
-      expect(
-        aParking({ availability: Availability.reported(0, minutesAgo(2)) }).pinState(NOW),
-      ).toBe('full');
-      expect(
-        aParking({ availability: Availability.reported(0, minutesAgo(12)) }).pinState(NOW),
-      ).toBe('full');
+      expect(aParking({ availability: Availability.reported(0, minutesAgo(2)) }).pinState(NOW)).toBe('full');
+      expect(aParking({ availability: Availability.reported(0, minutesAgo(12)) }).pinState(NOW)).toBe('full');
     });
 
     it('est gris (« unknown ») sans signalement ou après expiration', () => {
       expect(aParking().pinState(NOW)).toBe('unknown');
-      expect(
-        aParking({ availability: Availability.reported(0, minutesAgo(15)) }).pinState(NOW),
-      ).toBe('unknown');
+      expect(aParking({ availability: Availability.reported(0, minutesAgo(15)) }).pinState(NOW)).toBe('unknown');
     });
   });
 

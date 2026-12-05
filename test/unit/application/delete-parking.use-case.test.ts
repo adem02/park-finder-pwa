@@ -25,9 +25,7 @@ describe('DeleteParking', () => {
 
   it('traduit le refus « d’autres y ont contribué » de l’API', async () => {
     const { gateway } = gatewayReturning(
-      err(
-        new ConflictError('Other users have contributed', API_ERROR_CODES.parkingHasContributions),
-      ),
+      err(new ConflictError('Other users have contributed', API_ERROR_CODES.parkingHasContributions)),
     );
 
     const result = await new DeleteParking(gateway).execute('p1');

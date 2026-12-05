@@ -38,10 +38,7 @@ describe('AddParking', () => {
     });
 
     expect(result.ok).toBe(true);
-    const nearby = await new FindNearbyParkings(gateway).execute({
-      ...elsewhere,
-      filters: { radiusMeters: 500 },
-    });
+    const nearby = await new FindNearbyParkings(gateway).execute({ ...elsewhere, filters: { radiusMeters: 500 } });
     const added = nearby.ok ? nearby.value.find((p) => p.name === 'Parking de la gare') : undefined;
     expect(added?.totalSpots).toBe(25);
     expect(added?.coverPhoto).toBe('blob:test/entree.jpg');
@@ -62,9 +59,7 @@ describe('AddParking', () => {
   });
 
   it('comprend encore la 404 des versions de l’API antérieures à la 409', async () => {
-    const gateway = {
-      add: vi.fn<ParkingGateway['add']>().mockResolvedValue(err(new NotFoundError())),
-    };
+    const gateway = { add: vi.fn<ParkingGateway['add']>().mockResolvedValue(err(new NotFoundError())) };
 
     const result = await new AddParking(gateway as unknown as ParkingGateway).execute({
       name: 'Parking de la gare',

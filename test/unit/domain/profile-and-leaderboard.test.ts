@@ -6,13 +6,7 @@ const profile = (overrides: Partial<UserProfileSnapshot> = {}) =>
   UserProfile.fromSnapshot({
     user: { id: 'u1', username: 'camille', email: null, photoUrl: null },
     stats: { parkingsAdded: 0, reportsCount: 0, votesCount: 0 },
-    level: {
-      points: 240,
-      level: 2,
-      nextLevelThreshold: 300,
-      progressToNextLevel: 40,
-      pointsToNextLevel: 60,
-    },
+    level: { points: 240, level: 2, nextLevelThreshold: 300, progressToNextLevel: 40, pointsToNextLevel: 60 },
     badges: [],
     monthlyRank: null,
     recentParkings: [],
@@ -26,9 +20,7 @@ describe('UserProfile', () => {
 
   it('distingue un nouveau venu d’un contributeur', () => {
     expect(profile().hasContributed()).toBe(false);
-    expect(
-      profile({ stats: { parkingsAdded: 0, reportsCount: 1, votesCount: 0 } }).hasContributed(),
-    ).toBe(true);
+    expect(profile({ stats: { parkingsAdded: 0, reportsCount: 1, votesCount: 0 } }).hasContributed()).toBe(true);
   });
 });
 
@@ -48,8 +40,6 @@ describe('YearMonth', () => {
   });
 
   it('compare deux mois', () => {
-    expect(YearMonth.of(new Date(2026, 9, 5)).isBefore(YearMonth.of(new Date(2026, 10, 1)))).toBe(
-      true,
-    );
+    expect(YearMonth.of(new Date(2026, 9, 5)).isBefore(YearMonth.of(new Date(2026, 10, 1)))).toBe(true);
   });
 });

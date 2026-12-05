@@ -11,15 +11,9 @@ import { createTestContainer, renderInApp } from '../../support/render-in-app';
 
 afterEach(cleanup);
 
-const me = CurrentUser.fromSnapshot({
-  id: DEMO_USER.id,
-  username: 'Vous',
-  email: 'demo@parkfinder.app',
-  photoUrl: null,
-});
+const me = CurrentUser.fromSnapshot({ id: DEMO_USER.id, username: 'Vous', email: 'demo@parkfinder.app', photoUrl: null });
 
-const textIs = (text: string) => (_: string, element: Element | null) =>
-  element?.textContent === text;
+const textIs = (text: string) => (_: string, element: Element | null) => element?.textContent === text;
 
 describe('ProfilePage', () => {
   it('montre la progression, les contributions et les parkings ajoutés', async () => {
@@ -33,14 +27,8 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('26 pts')).toBeInTheDocument();
     expect(screen.getByText('74 points avant le niveau 1')).toBeInTheDocument();
     expect(screen.getByText(textIs('1 Parkings ajoutés'))).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Parking du marché/ })).toHaveAttribute(
-      'href',
-      '/parking/mine',
-    );
-    expect(screen.getByRole('link', { name: /ce mois-ci/ })).toHaveAttribute(
-      'href',
-      '/leaderboard',
-    );
+    expect(screen.getByRole('link', { name: /Parking du marché/ })).toHaveAttribute('href', '/parking/mine');
+    expect(screen.getByRole('link', { name: /ce mois-ci/ })).toHaveAttribute('href', '/leaderboard');
   });
 
   it('guide un nouveau venu sans contribution', async () => {
@@ -75,9 +63,7 @@ describe('Suppression du compte', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer mon compte' }));
     const sheet = await screen.findByRole('dialog', { name: 'Supprimer votre compte ?' });
-    expect(
-      within(sheet).getByText(/resteront sur la carte, au nom de PlaceGratos/),
-    ).toBeInTheDocument();
+    expect(within(sheet).getByText(/resteront sur la carte, au nom de PlaceGratos/)).toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Supprimer définitivement' }));
 
     await waitFor(() => expect(queryClient.getQueryData(sessionKeys.current)).toBeNull());

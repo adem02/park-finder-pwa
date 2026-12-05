@@ -92,14 +92,9 @@ describe('SessionGate', () => {
       const { container } = createTestContainer([]);
       render(
         <ContainerProvider
-          container={{
-            ...container,
-            useCases: { ...container.useCases, restoreSession: new RestoreSession(auth) },
-          }}
+          container={{ ...container, useCases: { ...container.useCases, restoreSession: new RestoreSession(auth) } }}
         >
-          <QueryClientProvider
-            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-          >
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
             <ToastProvider>
               <SessionGate router={createAppRouter()} />
             </ToastProvider>

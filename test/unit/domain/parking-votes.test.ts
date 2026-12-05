@@ -2,13 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ParkingVotes, type VoteType } from '@domain/vote/parking-votes';
 
 describe('ParkingVotes.toggle', () => {
-  it.each<
-    [
-      VoteType | null,
-      VoteType,
-      { up: number; down: number; userVote: VoteType | null; intent: string },
-    ]
-  >([
+  it.each<[VoteType | null, VoteType, { up: number; down: number; userVote: VoteType | null; intent: string }]>([
     [null, 'UPVOTE', { up: 6, down: 2, userVote: 'UPVOTE', intent: 'vote:UPVOTE' }],
     [null, 'DOWNVOTE', { up: 5, down: 3, userVote: 'DOWNVOTE', intent: 'vote:DOWNVOTE' }],
     ['UPVOTE', 'UPVOTE', { up: 4, down: 2, userVote: null, intent: 'cancel' }],
