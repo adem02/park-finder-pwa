@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ParkingFilters, type ParkingFiltersSnapshot } from '@domain/search/parking-filters';
 import { Button } from '../../components/button';
 import { ChoiceChips } from '../../components/choice-chips';
@@ -24,14 +24,37 @@ export function FiltersSheet({
   onApply,
   defaults = ParkingFilters.DEFAULT,
 }: FiltersSheetProps) {
+  const formId = useId();
+  const [draft, setDraft] = useState(() => filters.toSnapshot());
+  // Chaque ouverture repart des filtres en cours (ajusté pendant le rendu, sans effet).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(filters.toSnapshot());
+  }
+
   return (
-    <Sheet open={open} title="Filtres" onClose={onClose}>
-      {/* Démonté à la fermeture : chaque ouverture repart des filtres en cours. */}
+    <Sheet
+      open={open}
+      title="Filtres"
+      onClose={onClose}
+      footer={
+        <div className={styles.filtersActions}>
+          <Button variant="secondary" onClick={() => setDraft(defaults.toSnapshot())}>
+            Réinitialiser
+          </Button>
+          <Button type="submit" form={formId}>
+            Appliquer
+          </Button>
+        </div>
+      }
+    >
       {open && (
         <FiltersForm
-          initial={filters.toSnapshot()}
-          defaults={defaults}
-          onApply={(draft) => {
+          id={formId}
+          draft={draft}
+          onChange={(changes) => setDraft((current) => ({ ...current, ...changes }))}
+          onApply={() => {
             onApply(ParkingFilters.fromSnapshot(draft));
             onClose();
           }}
@@ -42,24 +65,23 @@ export function FiltersSheet({
 }
 
 function FiltersForm({
-  initial,
-  defaults,
+  id,
+  draft,
+  onChange: change,
   onApply,
 }: {
-  defaults: ParkingFilters;
-  initial: ParkingFiltersSnapshot;
-  onApply: (draft: ParkingFiltersSnapshot) => void;
+  id: string;
+  draft: ParkingFiltersSnapshot;
+  onChange: (changes: Partial<ParkingFiltersSnapshot>) => void;
+  onApply: () => void;
 }) {
-  const [draft, setDraft] = useState(initial);
-  const change = (changes: Partial<ParkingFiltersSnapshot>) =>
-    setDraft((d) => ({ ...d, ...changes }));
-
   return (
     <form
+      id={id}
       className={styles.filtersForm}
       onSubmit={(event) => {
         event.preventDefault();
-        onApply(draft);
+        onApply();
       }}
     >
       <ChoiceChips
@@ -99,12 +121,6 @@ function FiltersForm({
           checked={draft.verifiedOnly}
           onChange={(verifiedOnly) => change({ verifiedOnly })}
         />
-      </div>
-      <div className={styles.filtersActions}>
-        <Button variant="secondary" onClick={() => setDraft(defaults.toSnapshot())}>
-          Réinitialiser
-        </Button>
-        <Button type="submit">Appliquer</Button>
       </div>
     </form>
   );

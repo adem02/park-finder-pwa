@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { TextSize, ThemePreference } from '@application/ports/preferences.port';
 import { ChoiceChips, type Choice } from '../../components/choice-chips';
 import { IconButton } from '../../components/icon-button';
-import { ChevronRightIcon, SlidersIcon } from '../../components/icons';
+import { ChevronRightIcon, GearIcon } from '../../components/icons';
 import { Sheet } from '../../components/sheet';
 import { useTheme } from '../../theme/theme-provider';
 import { useNavAppChoices } from '../settings/nav-apps';
@@ -24,15 +24,15 @@ const TEXT_SIZES: readonly Choice<TextSize>[] = [
  * Réglages rapides, depuis la carte : seulement ce qu'on change en voiture (thème, taille du texte,
  * appli GPS) ; le reste est dans « Tous les réglages » (docs/specs/2026-12-05-reglages-design.md).
  */
-export function QuickSettings() {
+export function QuickSettings({ className }: { className?: string }) {
   const { preferences, setPreferences } = useTheme();
   const navApps = useNavAppChoices('Demander');
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <IconButton label="Réglages rapides" onClick={() => setOpen(true)}>
-        <SlidersIcon />
+      <IconButton label="Réglages rapides" className={className} onClick={() => setOpen(true)}>
+        <GearIcon />
       </IconButton>
       <Sheet open={open} title="Réglages rapides" onClose={() => setOpen(false)}>
         <div className={styles.quickSettings}>

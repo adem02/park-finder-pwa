@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CurrentUser } from '@domain/user/current-user';
 import { DEMO_USER } from '@infrastructure/in-memory/in-memory-parking.store';
@@ -143,5 +145,15 @@ describe('Page Réglages', () => {
     const group = await screen.findByRole('group', { name: 'Appli GPS' });
     expect(within(group).queryByRole('radio', { name: 'Plans' })).not.toBeInTheDocument();
     expect(within(group).getByRole('radio', { name: 'Waze' })).toBeInTheDocument();
+  });
+
+  it('garde le bouton Retour à portée en haut, même après avoir défilé', () => {
+    const css = readFileSync(
+      join(__dirname, '../../../src/ui/features/settings/settings.module.css'),
+      'utf8',
+    );
+    const header = css.slice(css.indexOf('.header {'), css.indexOf('}', css.indexOf('.header {')));
+    expect(header).toMatch(/position:\s*sticky/);
+    expect(header).toMatch(/top:\s*0/);
   });
 });

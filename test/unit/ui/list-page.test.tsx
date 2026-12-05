@@ -55,7 +55,10 @@ describe('ListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filtres' }));
     const sheet = screen.getByRole('dialog', { name: 'Filtres' });
     fireEvent.click(within(sheet).getByRole('switch', { name: /Parkings vérifiés uniquement/ }));
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Appliquer' }));
+    // Les actions flottent sur le bord bas de la feuille : visibles sans défiler.
+    const apply = within(sheet).getByRole('button', { name: 'Appliquer' });
+    expect(apply.closest('[data-sheet-footer]')).not.toBeNull();
+    fireEvent.click(apply);
 
     expect(await screen.findByText('1 parking gratuit à 2 km')).toBeInTheDocument();
     expect(resultNames()).toEqual(['Parking Lointain']);
@@ -64,6 +67,22 @@ describe('ListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retirer le filtre Vérifiés' }));
 
     expect(await screen.findByText('2 parkings gratuits à 2 km')).toBeInTheDocument();
+  });
+
+  it('fermer sans appliquer oublie le brouillon : la réouverture repart des filtres en cours', async () => {
+    renderList();
+    await screen.findByText('2 parkings gratuits à 2 km');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filtres' }));
+    let sheet = screen.getByRole('dialog', { name: 'Filtres' });
+    fireEvent.click(within(sheet).getByRole('switch', { name: /Parkings vérifiés uniquement/ }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filtres' }));
+    sheet = screen.getByRole('dialog', { name: 'Filtres' });
+    expect(
+      within(sheet).getByRole('switch', { name: /Parkings vérifiés uniquement/ }),
+    ).not.toBeChecked();
   });
 
   it('trie par popularité depuis le panneau', async () => {
@@ -186,7 +205,7 @@ describe('ListPage', () => {
     ).toBeInTheDocument();
     expect((await screen.findAllByText(/min à pied/)).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revenir autour de moi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter la destination' }));
     expect(onDestinationChange).toHaveBeenCalledWith(null);
   });
 

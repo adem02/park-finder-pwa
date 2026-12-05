@@ -72,24 +72,31 @@ describe('Carte en mode destination', () => {
   it('cadre tout le cercle du rayon sur la destination, sans repartir vers la personne', async () => {
     renderInApp(<Harness />, createTestContainer([]).container);
 
+    // Cadrée à l'arrivée, puis recadrée une fois la liste des parkings dépliée sous le cercle.
     await waitFor(() =>
-      expect(camera.fitArea).toEqual([{ center: GARE.coordinates, radius: 2000 }]),
+      expect(camera.fitArea).toEqual([
+        { center: GARE.coordinates, radius: 2000 },
+        { center: GARE.coordinates, radius: 2000 },
+      ]),
     );
     // Le premier point GPS arrive (Erlon) : la caméra reste sur la destination.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(camera.flyTo).toEqual([]);
   });
 
-  it('« Revenir autour de moi » ramène la carte et la recherche autour de la personne', async () => {
+  it('quitter la destination laisse la carte où elle est : la recherche continue sur la zone affichée', async () => {
     const search = vi.spyOn(InMemoryParkingGateway.prototype, 'findNearby');
     renderInApp(<Harness />, createTestContainer([]).container);
-    await waitFor(() => expect(camera.fitArea).toHaveLength(1));
+    await waitFor(() => expect(camera.fitArea).toHaveLength(2));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Revenir autour de moi' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitter la destination' }));
 
-    await waitFor(() => expect(camera.flyTo.at(-1)?.latitude).toBeCloseTo(49.2577, 3));
     await waitFor(() =>
-      expect(search.mock.calls.at(-1)?.[0].center.latitude).toBeCloseTo(49.2577, 2),
+      expect(screen.queryByRole('heading', { name: 'Gare de Reims' })).not.toBeInTheDocument(),
     );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Pas de retour vers la personne : le bouton « Me localiser » est là pour ça.
+    expect(camera.flyTo).toEqual([]);
+    expect(search.mock.calls.at(-1)?.[0].center.latitude).toBeCloseTo(GARE.coordinates.latitude, 2);
   });
 });

@@ -3,33 +3,50 @@
   inset: auto 0 0;
   width: 100%;
   max-width: 560px;
-  max-height: 90dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  max-height: 92dvh;
   margin: 0 auto;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--color-surface);
   color: var(--color-text-primary);
   box-shadow: var(--shadow-sheet);
+  /* Retour en place après un petit glissé. */
+  transition: transform var(--duration-sheet) var(--ease-spring);
 }
 
+/* Poignée et en-tête en haut, contenu qui défile, actions posées sur le bord bas. */
 .sheet[open] {
-  animation: sheet-up 220ms ease-out;
+  display: flex;
+  flex-direction: column;
+  animation: sheet-up var(--duration-sheet) var(--ease-spring);
 }
 
 .sheet::backdrop {
   background: var(--color-scrim);
+  animation: scrim-in var(--duration-sheet) var(--ease-out);
 }
 
-.content {
+/* Zone d'accroche : on glisse la feuille vers le bas depuis la poignée ou l'en-tête. */
+.grabber {
+  flex: none;
   display: grid;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-md) calc(var(--space-lg) + var(--safe-bottom));
+  justify-items: center;
+  padding: 8px var(--space-md) var(--space-xs) calc(var(--space-md) + 4px);
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle {
+  width: 36px;
+  height: 5px;
+  margin-bottom: var(--space-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-border);
 }
 
 .header {
+  justify-self: stretch;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -39,11 +56,45 @@
 .title {
   margin: 0;
   font: var(--text-section-title);
+  letter-spacing: -0.01em;
+}
+
+.header .close {
+  background: var(--color-surface-2);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md) calc(var(--space-lg) + var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Avec des actions en pied, la marge de zone sûre passe au pied. */
+.body:has(+ .footer) {
+  padding-bottom: var(--space-md);
+}
+
+.footer {
+  flex: none;
+  padding: var(--space-sm) var(--space-md) calc(var(--space-sm) + max(var(--safe-bottom), 8px));
+  background: var(--color-surface-floating);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+  box-shadow: 0 -0.5px 0 var(--color-line);
 }
 
 @keyframes sheet-up {
   from {
-    transform: translateY(32px);
+    transform: translateY(100%);
+  }
+}
+
+@keyframes scrim-in {
+  from {
     opacity: 0;
   }
 }
@@ -56,21 +107,25 @@
     height: fit-content;
     max-height: 85dvh;
     margin: auto;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-floating);
   }
 
   .sheet[open] {
-    animation: dialog-in 160ms ease-out;
+    animation: dialog-in 200ms var(--ease-out);
   }
 
-  .content {
+  .handle {
+    display: none;
+  }
+
+  .body {
     padding-bottom: var(--space-lg);
   }
 }
 
 @keyframes dialog-in {
   from {
-    transform: translateY(8px);
+    transform: translateY(8px) scale(0.98);
     opacity: 0;
   }
 }

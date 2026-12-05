@@ -29,9 +29,20 @@ import { QuickSettings } from './quick-settings';
 import { useTheme } from '../../theme/theme-provider';
 import styles from './map-page.module.css';
 
-/** Hauteur du panneau du bas (aperçu, feuille, boutons), pour cadrer la carte au-dessus. */
-const bottomPanelHeight = () =>
-  document.querySelector<HTMLElement>('[data-map-bottom-panel]')?.offsetHeight ?? 0;
+/**
+ * Hauteur du panneau du bas (aperçu, feuille, boutons), pour cadrer la carte au-dessus. La liste
+ * de la feuille est peut-être encore en train de se déplier : on compte sa hauteur finale.
+ */
+const bottomPanelHeight = () => {
+  const panel = document.querySelector<HTMLElement>('[data-map-bottom-panel]');
+  if (!panel) return 0;
+  const region = panel.querySelector<HTMLElement>('[data-expandable-region][aria-hidden="false"]');
+  const content = region?.firstElementChild as HTMLElement | null | undefined;
+  if (!region || !content) return panel.offsetHeight;
+  const cap = Number.parseFloat(getComputedStyle(region).maxHeight);
+  const full = Number.isFinite(cap) ? Math.min(content.scrollHeight, cap) : content.scrollHeight;
+  return panel.offsetHeight + Math.max(0, full - region.offsetHeight);
+};
 
 /** Au premier point GPS, on recentre seulement si la carte en est loin (dernière position périmée). */
 const FIRST_FIX_RECENTER_METERS = 30;
@@ -75,25 +86,12 @@ export function MapPage({
   const destinationKey = destination
     ? `${destination.coordinates.latitude},${destination.coordinates.longitude}`
     : null;
-  const aroundMe = userPosition ?? live.position ?? DEFAULT_MAP_CENTER.toSnapshot();
 
-  // Retour « autour de moi » (✕ ou retour arrière) : la recherche repart de la personne.
-  // Ajusté pendant le rendu (pas d'effet), comme la Liste.
-  const [trackedDestination, setTrackedDestination] = useState(destinationKey);
-  if (trackedDestination !== destinationKey) {
-    setTrackedDestination(destinationKey);
-    if (destinationKey === null) setMapCenter(aroundMe);
-  }
-
-  // Caméra : tout le cercle du rayon autour de la destination ; au retour, la personne.
-  const previousDestination = useRef<string | null>(destinationKey);
+  // Caméra : tout le cercle du rayon autour de la destination. En quittant la destination, la carte
+  // reste où elle est et la recherche repart de la zone affichée (« Me localiser » ramène à soi).
   useEffect(() => {
-    const previous = previousDestination.current;
-    previousDestination.current = destinationKey;
     if (destination) {
       mapRef.current?.fitArea(destination.coordinates, filters.radius.meters, bottomPanelHeight());
-    } else if (previous !== null) {
-      mapRef.current?.flyTo(aroundMe);
     }
     // Seulement quand la destination ou le rayon changent (pas à chaque rendu).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,6 +121,20 @@ export function MapPage({
       parking.withDistance(target.distanceTo(parking.coordinates)),
     );
   }, [destination, parkings.data, parkings.isPlaceholderData]);
+
+  // Les parkings arrivés, la liste se déplie sous le cercle : on recadre une fois (par destination
+  // et par rayon) pour que le cercle reste entier au-dessus d'elle.
+  const resultsReady = destinationParkings !== null;
+  const refittedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!destination || !resultsReady) return;
+    const key = `${destinationKey}|${filters.radius.meters}`;
+    if (refittedFor.current === key) return;
+    refittedFor.current = key;
+    mapRef.current?.fitArea(destination.coordinates, filters.radius.meters, bottomPanelHeight());
+    // Seulement à l'arrivée des résultats d'une nouvelle destination ou d'un nouveau rayon.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destinationKey, filters.radius.meters, resultsReady]);
 
   const pins = useMemo(
     () => ParkingFeaturePresenter.toFeatureCollection(parkings.data ?? [], now, selectedId),
@@ -169,7 +181,7 @@ export function MapPage({
 
       <div className={styles.top}>
         <header className={styles.topBar}>
-          <QuickSettings />
+          <QuickSettings className={styles.barButton} />
           <h1 className={styles.title}>PlaceGratos</h1>
           <p className={styles.count} aria-live="polite">
             {parkings.isFetching && count === undefined
