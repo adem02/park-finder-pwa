@@ -1,4 +1,8 @@
-import { SearchRadius, type InvalidSearchRadiusError, type SearchRadiusMeters } from '../geo/search-radius';
+import {
+  SearchRadius,
+  type InvalidSearchRadiusError,
+  type SearchRadiusMeters,
+} from '../geo/search-radius';
 import type { ParkingSummary } from '../parking/parking-summary';
 import { DomainError } from '../shared/domain-error';
 import { err, ok, type Result } from '../shared/result';
@@ -10,8 +14,26 @@ export type ParkingSort = (typeof PARKING_SORT_VALUES)[number];
 /** Paliers « places minimum » proposés dans l'app (docs/decisions.md). L'API accepte tout entier ≥ 0. */
 export const MIN_SPOTS_OPTIONS = [0, 5, 10, 20, 50] as const;
 
+/**
+ * Gratuité recherchée (docs/decisions.md, 2026-12-05) : `free` (totalement gratuit, **par défaut** : la
+ * promesse de l'app), `all` (y compris sous conditions) ou `partial` (sous conditions seulement).
+ * Appliquée par l'API avant la limite de résultats.
+ */
+export const PRICING_FILTER_VALUES = ['all', 'free', 'partial'] as const;
+export type PricingFilter = (typeof PRICING_FILTER_VALUES)[number];
+
+export const isPricingFilter = (value: unknown): value is PricingFilter =>
+  (PRICING_FILTER_VALUES as readonly unknown[]).includes(value);
+
 /** Les critères d'une recherche, dans l'ordre d'affichage. */
-export const PARKING_CRITERIA = ['radius', 'minSpots', 'availableOnly', 'verifiedOnly', 'sort'] as const;
+export const PARKING_CRITERIA = [
+  'radius',
+  'pricing',
+  'minSpots',
+  'availableOnly',
+  'verifiedOnly',
+  'sort',
+] as const;
 export type ParkingCriterion = (typeof PARKING_CRITERIA)[number];
 
 export const isParkingSort = (value: unknown): value is ParkingSort =>
@@ -30,6 +52,7 @@ export interface ParkingFiltersInput {
   readonly minSpots?: number;
   readonly availableOnly?: boolean;
   readonly verifiedOnly?: boolean;
+  readonly pricing?: PricingFilter;
   readonly sort?: ParkingSort;
 }
 
@@ -38,6 +61,7 @@ export interface ParkingFiltersSnapshot {
   readonly minSpots: number;
   readonly availableOnly: boolean;
   readonly verifiedOnly: boolean;
+  readonly pricing: PricingFilter;
   readonly sort: ParkingSort;
 }
 
@@ -46,6 +70,7 @@ interface ParkingFiltersProps {
   readonly minSpots: number;
   readonly availableOnly: boolean;
   readonly verifiedOnly: boolean;
+  readonly pricing: PricingFilter;
   readonly sort: ParkingSort;
 }
 
@@ -64,7 +89,8 @@ const COMPARATORS: Record<ParkingSort, (a: ParkingSummary, b: ParkingSummary) =>
  * Critères d'une recherche à proximité. Mêmes règles que `FindNearbyParkingsUseCase` côté API :
  * - places minimum : sur le nombre **total** de places ;
  * - dispo uniquement : signalement non expiré avec au moins une place ;
- * - vérifiés uniquement : score net > 10.
+ * - vérifiés uniquement : score net > 10 ;
+ * - gratuité : totalement gratuit (`free`) ou gratuit sous conditions (`partial`).
  */
 export class ParkingFilters {
   static readonly DEFAULT = new ParkingFilters({
@@ -72,6 +98,7 @@ export class ParkingFilters {
     minSpots: 0,
     availableOnly: false,
     verifiedOnly: false,
+    pricing: 'free',
     sort: 'distance',
   });
 
@@ -83,7 +110,9 @@ export class ParkingFilters {
     const defaults = ParkingFilters.DEFAULT.props;
 
     const radius =
-      input.radiusMeters === undefined ? ok(defaults.radius) : SearchRadius.create(input.radiusMeters);
+      input.radiusMeters === undefined
+        ? ok(defaults.radius)
+        : SearchRadius.create(input.radiusMeters);
     if (!radius.ok) return radius;
 
     const minSpots = input.minSpots ?? defaults.minSpots;
@@ -95,6 +124,7 @@ export class ParkingFilters {
         minSpots,
         availableOnly: input.availableOnly ?? defaults.availableOnly,
         verifiedOnly: input.verifiedOnly ?? defaults.verifiedOnly,
+        pricing: input.pricing ?? defaults.pricing,
         sort: input.sort ?? defaults.sort,
       }),
     );
@@ -122,6 +152,10 @@ export class ParkingFilters {
     return this.props.verifiedOnly;
   }
 
+  get pricing(): PricingFilter {
+    return this.props.pricing;
+  }
+
   get sort(): ParkingSort {
     return this.props.sort;
   }
@@ -130,6 +164,8 @@ export class ParkingFilters {
     if (parking.totalSpots < this.props.minSpots) return false;
     if (this.props.availableOnly && !((parking.availableSpotsAt(now) ?? 0) > 0)) return false;
     if (this.props.verifiedOnly && !parking.isVerified()) return false;
+    if (this.props.pricing !== 'all' && parking.freeConditions.pricing !== this.props.pricing)
+      return false;
     return true;
   }
 
@@ -150,6 +186,7 @@ export class ParkingFilters {
       minSpots: this.props.minSpots !== defaults.minSpots,
       availableOnly: this.props.availableOnly !== defaults.availableOnly,
       verifiedOnly: this.props.verifiedOnly !== defaults.verifiedOnly,
+      pricing: this.props.pricing !== defaults.pricing,
       sort: this.props.sort !== defaults.sort,
     };
     return PARKING_CRITERIA.filter((criterion) => isActive[criterion]);
@@ -163,13 +200,26 @@ export class ParkingFilters {
   /** Vrai si un critère peut retirer des résultats (le rayon et le tri n'en retirent aucun). */
   restrictsResults(): boolean {
     return this.activeCriteria().some(
-      (criterion) => criterion === 'minSpots' || criterion === 'availableOnly' || criterion === 'verifiedOnly',
+      (criterion) =>
+        criterion === 'minSpots' ||
+        criterion === 'availableOnly' ||
+        criterion === 'verifiedOnly' ||
+        // « Toutes » élargit le défaut (totalement gratuit) ; seul « sous conditions » retire des lieux.
+        (criterion === 'pricing' && this.props.pricing === 'partial'),
     );
   }
 
   /** Copie avec ce critère remis à sa valeur par défaut. */
   reset(criterion: ParkingCriterion): ParkingFilters {
-    return new ParkingFilters({ ...this.props, [criterion]: ParkingFilters.DEFAULT.props[criterion] });
+    return new ParkingFilters({
+      ...this.props,
+      [criterion]: ParkingFilters.DEFAULT.props[criterion],
+    });
+  }
+
+  /** Copie avec une autre gratuité (bouton « Inclure les gratuits sous conditions »). */
+  withPricing(pricing: PricingFilter): ParkingFilters {
+    return new ParkingFilters({ ...this.props, pricing });
   }
 
   /** Copie avec un autre rayon (bouton « Élargir à 5 km »). */
@@ -189,6 +239,7 @@ export class ParkingFilters {
       minSpots: props.minSpots,
       availableOnly: props.availableOnly,
       verifiedOnly: props.verifiedOnly,
+      pricing: props.pricing,
       sort: props.sort,
     };
   }

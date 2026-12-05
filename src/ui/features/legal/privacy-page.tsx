@@ -30,6 +30,11 @@ export function PrivacyPage() {
           </p>
         </header>
 
+        <p>
+          Les crédits des données de stationnement sont sur la page{' '}
+          <Link to="/sources">Sources des données</Link>.
+        </p>
+
         <section>
           <h2>Responsable du traitement</h2>
           <p>Ahmed DEM, éditeur de PlaceGratos. Contact : {mail}.</p>
