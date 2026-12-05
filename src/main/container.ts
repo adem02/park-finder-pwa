@@ -22,6 +22,9 @@ import { GetParkingDetails } from '@application/parking/get-parking-details.use-
 import { ReportProblem } from '@application/report/report-problem.use-case';
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { BrowserGeolocation } from '@infrastructure/browser/browser-geolocation';
+import { LocalPlacesStore } from '@infrastructure/browser/local-places.store';
+import { HttpGeocodingGateway } from '@infrastructure/http/http-geocoding.gateway';
+import { SearchPlaces } from '@application/destination/search-places.use-case';
 import { LocalPreferencesStore } from '@infrastructure/browser/local-preferences.store';
 import { StartupProfileCache } from '@infrastructure/http/startup-profile-cache';
 import { CanvasPhotoProcessor } from '@infrastructure/browser/canvas-photo-processor';
@@ -83,6 +86,7 @@ export async function createContainer(env: Env): Promise<AppContainer> {
       moderation: new HttpModerationGateway(http),
       team: new HttpTeamGateway(http),
       geolocation: new BrowserGeolocation(),
+      geocoding: new HttpGeocodingGateway(),
     };
   } else {
     // Démo : les passerelles en mémoire et les parkings de Reims, chargés seulement ici. Un build
@@ -97,6 +101,7 @@ export async function createContainer(env: Env): Promise<AppContainer> {
     dataSource: env.dataSource,
     sessionExpiry: gateways.sessionExpiry,
     preferences: new LocalPreferencesStore(),
+    places: new LocalPlacesStore(),
     demoAccount,
     googleSignInUrl:
       env.dataSource === 'api' ? new URL('/auth/google', env.apiUrl).toString() : undefined,
@@ -138,6 +143,7 @@ export async function createContainer(env: Env): Promise<AppContainer> {
       updateCapabilities: new UpdateCapabilities(gateways.team),
       getDirections: new GetDirections(new UniversalDirections()),
       locateUser: new LocateUser(gateways.geolocation),
+      searchPlaces: new SearchPlaces(gateways.geocoding),
       watchUserPosition: new WatchUserPosition(gateways.geolocation),
     },
   };

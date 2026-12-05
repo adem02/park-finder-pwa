@@ -36,6 +36,15 @@ describe('PrivacyPage', () => {
     expect(screen.getByText('Journaux techniques : 7 jours.')).toBeTruthy();
   });
 
+  it('dit où vont l’adresse saisie et les lieux enregistrés', async () => {
+    renderSignedOut(<PrivacyPage />);
+
+    expect(
+      await screen.findByText(/Recherche d’adresses : Géoplateforme de l’IGN/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Maison, Travail, destinations récentes/)).toBeInTheDocument();
+  });
+
   it('est accessible depuis la connexion', async () => {
     renderSignedOut(<LoginPage />);
 

@@ -13,10 +13,10 @@ import { registerPinIcons, type ImageSink } from './pin-icons';
 
 /** Ce que ce module utilise de la carte MapLibre (une fausse carte suffit en test). */
 export interface MapLike extends ImageSink {
-  getSource(id: string): { setData(data: ParkingPinCollection): unknown } | undefined;
+  getSource(id: string): { setData(data: GeoJSONSourceSpecification['data']): unknown } | undefined;
   addSource(id: string, source: GeoJSONSourceSpecification): void;
   getLayer(id: string): unknown;
-  addLayer(layer: LayerSpecification): void;
+  addLayer(layer: LayerSpecification, beforeId?: string): void;
   removeLayer(id: string): void;
 }
 

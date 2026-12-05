@@ -1,0 +1,210 @@
+/* Feuille « Où allez-vous ? » : flottante, au-dessus de la barre d'onglets. */
+.sheet {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0 12px 10px;
+  padding: 6px var(--space-md) var(--space-md);
+  background: var(--color-surface-floating);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-floating);
+  backdrop-filter: blur(16px);
+}
+
+/* Repliée, un glissé vertical ouvre la feuille ; ouverte, elle défile (seule la poignée la referme). */
+.sheet:not(.open) {
+  touch-action: pan-x;
+}
+
+.open {
+  max-height: calc(100dvh - var(--safe-top) - var(--tab-bar-total, 0px) - 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.handle {
+  justify-self: center;
+  touch-action: none;
+  /* Zone de saisie plus large que le trait, pour l'attraper au doigt. */
+  box-sizing: content-box;
+  padding: 8px 40px;
+  background-clip: content-box;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 56px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-md);
+  font: var(--text-card-title);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-2);
+  cursor: pointer;
+  text-align: left;
+}
+
+.search,
+.results {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.searchHeader,
+.resultsHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.searchLabel {
+  flex: 1;
+}
+
+.input {
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 0 var(--space-md);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  font: var(--text-card-title);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+}
+
+.list,
+.shortcuts {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place,
+.add,
+.row {
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-md);
+  text-align: left;
+  color: var(--color-text-primary);
+  background: var(--color-surface-2);
+  cursor: pointer;
+}
+
+.placeLabel,
+.rowName {
+  font: var(--text-body);
+  font-weight: 700;
+}
+
+.placeDetail {
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.add {
+  align-items: center;
+  font: var(--text-body);
+  font-weight: 700;
+  color: var(--color-primary-text);
+}
+
+.subtitle {
+  margin: 0 0 var(--space-xs);
+  font: var(--text-caption);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.error {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-danger-text);
+}
+
+.empty {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.destination {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.destinationCaption {
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.destinationName {
+  margin: 0;
+  font: var(--text-section-title);
+  overflow-wrap: anywhere;
+}
+
+.row {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-md);
+}
+
+.walk {
+  display: grid;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.walk strong {
+  font: 800 calc(22px * var(--text-scale)) / 1 var(--font-figures);
+  color: var(--color-text-primary);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.savedRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-xs);
+}
+
+.edit {
+  min-height: 52px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-md);
+  font: var(--text-caption);
+  font-weight: 700;
+  color: var(--color-primary-text);
+  background: var(--color-surface-2);
+  cursor: pointer;
+}

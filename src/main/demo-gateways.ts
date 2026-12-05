@@ -1,5 +1,6 @@
 import type { Clock } from '@application/ports/clock.port';
 import { FakeGeolocation } from '@infrastructure/in-memory/fake-geolocation';
+import { InMemoryGeocodingGateway } from '@infrastructure/in-memory/in-memory-geocoding.gateway';
 import {
   DEMO_ACCOUNT,
   InMemoryAuthGateway,
@@ -37,5 +38,6 @@ export function createDemoGateways(clock: Clock): Gateways {
     moderation: new InMemoryModerationGateway(store, clock),
     team: new InMemoryTeamGateway(store, clock),
     geolocation: FakeGeolocation.at(REIMS_DEMO_POSITION),
+    geocoding: new InMemoryGeocodingGateway(),
   };
 }

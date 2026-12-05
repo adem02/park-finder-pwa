@@ -1,3 +1,4 @@
+import type { GeocodingGateway } from '@application/ports/geocoding.gateway';
 import type { AuthGateway } from '@application/ports/auth.gateway';
 import type { CommentGateway } from '@application/ports/comment.gateway';
 import type { GeolocationPort } from '@application/ports/geolocation.port';
@@ -21,4 +22,5 @@ export interface Gateways {
   readonly moderation: ModerationGateway;
   readonly team: TeamGateway;
   readonly geolocation: GeolocationPort;
+  readonly geocoding: GeocodingGateway;
 }
