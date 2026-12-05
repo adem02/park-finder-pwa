@@ -28,6 +28,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   html().removeAttribute('data-theme');
   html().removeAttribute('data-text-size');
+  html().classList.remove('splash-static');
+  delete (navigator as { standalone?: boolean }).standalone;
 });
 
 const savePreferences = (theme: string, textSize = 'normale') =>
@@ -84,5 +86,16 @@ describe('script de lancement (index.html)', () => {
     });
     expect(boot).not.toThrow();
     expect(html().dataset.theme).toBe('soleil');
+  });
+
+  it('sur un iPhone en app installée, fige l’entrée de l’écran de démarrage (l’image de lancement l’a déjà montré)', () => {
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+    boot();
+    expect(html().classList.contains('splash-static')).toBe(true);
+  });
+
+  it('dans le navigateur, garde l’animation d’entrée', () => {
+    boot();
+    expect(html().classList.contains('splash-static')).toBe(false);
   });
 });

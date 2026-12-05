@@ -77,8 +77,8 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#3B82F6',
-        background_color: '#F9FAFB',
+        theme_color: '#1756c8',
+        background_color: '#101c36',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -93,7 +93,7 @@ export default defineConfig({
         // carte télécharge déjà elle-même, et la démo, inutile à un build branché sur l'API. Le
         // pré-cache les aurait téléchargés une seconde fois au premier passage, en concurrence
         // avec la carte et l'API. Ils sont mis en cache à leur premier usage (règle ci-dessous).
-        globIgnores: ['**/maplibre-*', '**/demo-gateways-*'],
+        globIgnores: ['**/maplibre-*', '**/demo-gateways-*', 'splash/**'],
         // Hors ligne en lecture seule (docs/decisions.md) : le service worker garde le shell,
         // les tuiles et les photos. Les données API passent par le cache TanStack Query.
         runtimeCaching: [
