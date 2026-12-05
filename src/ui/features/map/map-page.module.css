@@ -251,3 +251,8 @@
   text-decoration: none;
   color: var(--color-primary-text);
 }
+
+/* Feuille « Où allez-vous ? » ouverte : les boutons flottants s'effacent (sinon ils montent sous la barre du haut). */
+.bottom:has([data-destination-open='true']) .actions {
+  display: none;
+}

@@ -32,6 +32,9 @@ import { GetParkingDetails } from '@application/parking/get-parking-details.use-
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { UniversalDirections } from '@infrastructure/browser/universal-directions';
 import { FakeGeolocation } from '@infrastructure/in-memory/fake-geolocation';
+import { InMemoryGeocodingGateway } from '@infrastructure/in-memory/in-memory-geocoding.gateway';
+import { InMemoryPlacesStore } from '@infrastructure/in-memory/in-memory-places.store';
+import { SearchPlaces } from '@application/destination/search-places.use-case';
 import { WatchUserPosition } from '@application/location/watch-user-position.use-case';
 import {
   DEMO_ACCOUNT,
@@ -100,6 +103,7 @@ export function createTestContainer(
     dataSource: 'demo',
     sessionExpiry: neverExpires,
     preferences: new InMemoryPreferencesStore(),
+    places: new InMemoryPlacesStore(),
     demoAccount: DEMO_ACCOUNT,
     useCases: {
       login: new Login(auth),
@@ -139,6 +143,7 @@ export function createTestContainer(
       updateCapabilities: new UpdateCapabilities(team),
       getDirections: new GetDirections(new UniversalDirections('Linux')),
       locateUser: new LocateUser(geolocation),
+      searchPlaces: new SearchPlaces(new InMemoryGeocodingGateway()),
       watchUserPosition: new WatchUserPosition(geolocation),
     },
   };
@@ -148,7 +153,11 @@ export function createTestContainer(
 /** Rend un écran avec tout ce dont il a besoin : container, cache, toasts, routeur en mémoire. */
 export function renderInApp(ui: ReactElement, container: AppContainer) {
   const rootRoute = createRootRoute({ component: Outlet });
-  const screenRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => ui });
+  const screenRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    component: () => ui,
+  });
   const otherRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '$',

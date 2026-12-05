@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Coordinates } from '@domain/geo/coordinates';
 import { ParkingFilters } from '@domain/search/parking-filters';
 import { ListPage } from '@ui/features/search/list-page';
@@ -166,5 +166,44 @@ describe('ListPage', () => {
 
     expect(latest.pricing).toBe('all');
     expect(latest.minSpots).toBe(0);
+  });
+
+  it('en mode destination : cherche autour de la destination et compte à pied', async () => {
+    const onDestinationChange = vi.fn();
+    const { container } = createTestContainer(records);
+    renderInApp(
+      <ListPage
+        filters={ParkingFilters.DEFAULT}
+        onFiltersChange={() => undefined}
+        destination={{ label: 'Gare de Reims', detail: null, coordinates: north(0).toSnapshot() }}
+        onDestinationChange={onDestinationChange}
+      />,
+      container,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Autour de Gare de Reims' }),
+    ).toBeInTheDocument();
+    expect((await screen.findAllByText(/min à pied/)).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revenir autour de moi' }));
+    expect(onDestinationChange).toHaveBeenCalledWith(null);
+  });
+
+  it('en mode destination, compte les minutes à pied depuis la destination exacte', async () => {
+    const { container } = createTestContainer([
+      aRecord({ id: 'p330', name: 'Parking À 330 m', coordinates: north(1330) }),
+    ]);
+    renderInApp(
+      <ListPage
+        filters={ParkingFilters.DEFAULT}
+        onFiltersChange={() => undefined}
+        destination={{ label: 'Gare', detail: null, coordinates: north(1000).toSnapshot() }}
+      />,
+      container,
+    );
+
+    // 330 m : 5 min depuis le point exact (le centre envoyé à la recherche est arrondi à ~30 m près).
+    expect(await screen.findByText('5 min à pied')).toBeInTheDocument();
   });
 });

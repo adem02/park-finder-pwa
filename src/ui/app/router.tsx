@@ -20,6 +20,14 @@ import {
   validateFiltersSearch,
 } from '../features/search/filters-search';
 import { ListPage } from '../features/search/list-page';
+import {
+  destinationFromSearch,
+  toDestinationSearch,
+  validateDestinationSearch,
+  withDestination,
+  withoutDestination,
+} from '../features/destination/destination-search';
+import type { Place } from '@domain/destination/place';
 import { useTheme } from '../theme/theme-provider';
 import { PageLoading } from './page-loading';
 import { NotFound, RootLayout } from './root-layout';
@@ -171,7 +179,11 @@ const appRoute = createRoute({
 const tabsRoute = createRoute({
   getParentRoute: () => appRoute,
   id: 'tabs',
-  validateSearch: validateFiltersSearch,
+  // Filtres et destination (`?dest=…&destLabel=…`) partagés par la Carte et la Liste.
+  validateSearch: (raw: Record<string, unknown>) => ({
+    ...validateFiltersSearch(raw),
+    ...validateDestinationSearch(raw),
+  }),
   component: TabsLayout,
 });
 
@@ -191,18 +203,41 @@ function useUrlFilters(from: '/' | '/list') {
   const filters = useMemo(() => filtersFromSearch(search, defaults), [search, defaults]);
   const setFilters = useCallback(
     (next: ParkingFilters) =>
-      void navigate({ search: toFiltersSearch(next, defaults), replace: true }),
-    [navigate, defaults],
+      void navigate({
+        search: withDestination(toFiltersSearch(next, defaults), search),
+        replace: true,
+      }),
+    [navigate, defaults, search],
   );
-  return { filters, setFilters, defaults };
+  // Choisir une destination ajoute une entrée d'historique : le retour revient « autour de moi ».
+  const destination = useMemo(() => destinationFromSearch(search), [search]);
+  const setDestination = useCallback(
+    (place: Place | null) => {
+      const filtersOnly = withoutDestination(search);
+      void navigate({
+        search: place ? { ...filtersOnly, ...toDestinationSearch(place) } : filtersOnly,
+        replace: place === null,
+      });
+    },
+    [navigate, search],
+  );
+  return { filters, setFilters, defaults, destination, setDestination };
 }
 
 const mapRoute = createRoute({
   getParentRoute: () => tabsRoute,
   path: '/',
   component: function MapRoute() {
-    const { filters, setFilters, defaults } = useUrlFilters('/');
-    return <MapPage filters={filters} defaults={defaults} onFiltersChange={setFilters} />;
+    const { filters, setFilters, defaults, destination, setDestination } = useUrlFilters('/');
+    return (
+      <MapPage
+        filters={filters}
+        defaults={defaults}
+        onFiltersChange={setFilters}
+        destination={destination}
+        onDestinationChange={setDestination}
+      />
+    );
   },
 });
 
@@ -210,8 +245,16 @@ const listRoute = createRoute({
   getParentRoute: () => tabsRoute,
   path: '/list',
   component: function ListRoute() {
-    const { filters, setFilters, defaults } = useUrlFilters('/list');
-    return <ListPage filters={filters} defaults={defaults} onFiltersChange={setFilters} />;
+    const { filters, setFilters, defaults, destination, setDestination } = useUrlFilters('/list');
+    return (
+      <ListPage
+        filters={filters}
+        defaults={defaults}
+        onFiltersChange={setFilters}
+        destination={destination}
+        onDestinationChange={setDestination}
+      />
+    );
   },
 });
 

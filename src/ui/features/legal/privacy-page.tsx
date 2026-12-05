@@ -94,10 +94,11 @@ export function PrivacyPage() {
             <li>Journaux techniques : 7 jours.</li>
           </ul>
           <p>
-            Vous pouvez supprimer votre compte à tout moment depuis votre profil. Votre e-mail, votre
-            pseudo, vos points, vos badges et vos commentaires sont alors effacés. Les parkings que
-            vous avez ajoutés restent sur la carte, au nom de PlaceGratos, et vos votes et
-            signalements sont conservés sans aucun lien avec vous. Vous pouvez aussi écrire à {mail}.
+            Vous pouvez supprimer votre compte à tout moment depuis les Réglages. Votre e-mail,
+            votre pseudo, vos points, vos badges et vos commentaires sont alors effacés. Les
+            parkings que vous avez ajoutés restent sur la carte, au nom de PlaceGratos, et vos votes
+            et signalements sont conservés sans aucun lien avec vous. Vous pouvez aussi écrire à{' '}
+            {mail}.
           </p>
         </section>
 
@@ -109,6 +110,11 @@ export function PrivacyPage() {
               Serveur de l’application, journaux techniques et sauvegardes : Scaleway, en France.
             </li>
             <li>Diffusion de l’application : Google Firebase Hosting.</li>
+            <li>
+              Recherche d’adresses : Géoplateforme de l’IGN, qui reçoit le texte tapé dans « Où
+              allez-vous ? » au fil de la saisie (avec, comme tout site, votre adresse IP), sans
+              compte ni position.
+            </li>
             <li>
               Photos des parkings : Cloudinary. Ce prestataire peut traiter des données hors de
               l’Union européenne, avec les garanties prévues par le RGPD (clauses contractuelles
@@ -134,8 +140,10 @@ export function PrivacyPage() {
               connexion (10 minutes).
             </li>
             <li>
-              Le stockage de votre navigateur : il retient que l’écran de présentation a été vu et
-              garde l’application disponible hors connexion.
+              Le stockage de votre navigateur : il retient que l’écran de présentation a été vu, vos
+              réglages, votre dernière position et vos lieux (Maison, Travail, destinations
+              récentes), qui ne quittent pas votre téléphone, et garde l’application disponible hors
+              connexion.
             </li>
           </ul>
           <p>

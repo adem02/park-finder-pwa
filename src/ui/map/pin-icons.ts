@@ -354,6 +354,32 @@ function drawLabel(theme: Theme) {
   };
 }
 
+/** Épingle de destination : une goutte (encre le jour, blanche la nuit) et son point, sans étiquette. */
+function drawDestination(theme: Theme): ImageData | null {
+  const width = 34;
+  const height = 44;
+  const ctx = canvas(width, height);
+  if (!ctx) return null;
+  const p = PALETTES[theme];
+  const fill = p['text-primary'];
+  const dot = theme === 'lune' ? p.background : '#ffffff';
+  setShadow(ctx, theme === 'lune' ? 'rgba(0,0,0,0.5)' : 'rgba(14,27,46,0.35)', 4, 2);
+  ctx.beginPath();
+  ctx.moveTo(width / 2, height - 3);
+  ctx.bezierCurveTo(width / 2 - 4, height - 14, 3, 22, 3, 15);
+  ctx.arc(width / 2, 15, width / 2 - 3, Math.PI, 0);
+  ctx.bezierCurveTo(width - 3, 22, width / 2 + 4, height - 14, width / 2, height - 3);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  clearShadow(ctx);
+  ctx.beginPath();
+  ctx.arc(width / 2, 15, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = dot;
+  ctx.fill();
+  return image(ctx);
+}
+
 /** Ajoute à la carte les images du thème (pins, anneau, bulles, étiquette) qui lui manquent. */
 export function registerPinIcons(map: ImageSink, theme: Theme): void {
   const add = (
@@ -383,4 +409,5 @@ export function registerPinIcons(map: ImageSink, theme: Theme): void {
     }
   }
   add(labelIcon(theme), () => drawLabel(theme));
+  add(`destination-${theme}`, () => plain(drawDestination(theme)));
 }

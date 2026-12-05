@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { Coordinates, type CoordinatesSnapshot } from '@domain/geo/coordinates';
 import { DEFAULT_MAP_CENTER } from '@domain/geo/default-map-center';
 import { shouldRefreshSearch } from '@domain/geo/live-position';
+import type { Place } from '@domain/destination/place';
 import { useContainer } from '../../app/container-context';
+import { IconButton } from '../../components/icon-button';
+import { CloseIcon } from '../../components/icons';
 import { SkeletonList } from '../../components/skeleton';
 import { ParkingFilters } from '@domain/search/parking-filters';
 import { useNow } from '../../hooks/use-now';
@@ -24,6 +27,9 @@ export interface SearchPageProps {
   onFiltersChange: (filters: ParkingFilters) => void;
   /** Valeurs par défaut de la personne (rayon et gratuité des Réglages) : base des filtres actifs. */
   defaults?: ParkingFilters;
+  /** Destination choisie (mode « autour d'une adresse »), ou null : autour de moi. */
+  destination?: Place | null;
+  onDestinationChange?: (place: Place | null) => void;
 }
 
 const SKELETON_ROWS = 4;
@@ -37,6 +43,8 @@ export function ListPage({
   filters,
   onFiltersChange,
   defaults = ParkingFilters.DEFAULT,
+  destination = null,
+  onDestinationChange = () => undefined,
 }: SearchPageProps) {
   const { dataSource } = useContainer();
   const live = useLivePosition();
@@ -57,26 +65,49 @@ export function ListPage({
 
   // Sans aucune position (refus, appareil) : autour de Reims, avec le bandeau qui dit pourquoi.
   const center = searchCenter ?? (live.reason ? DEFAULT_MAP_CENTER.toSnapshot() : null);
-  const parkings = useNearbyParkings(center, filters);
+  // Mode destination : autour de la destination, distances depuis elle.
+  const parkings = useNearbyParkings(destination?.coordinates ?? center, filters);
   const results = useMemo(() => {
+    // Mode destination : rien à montrer le temps de charger (pas les résultats « autour de moi »),
+    // puis les distances depuis la destination exacte (le centre de la recherche est arrondi).
+    if (destination) {
+      if (!parkings.data || parkings.isPlaceholderData) return undefined;
+      const target = Coordinates.fromSnapshot(destination.coordinates);
+      return filters.sortParkings(
+        parkings.data.map((parking) =>
+          parking.withDistance(target.distanceTo(parking.coordinates)),
+        ),
+      );
+    }
     if (!parkings.data || !live.live || !live.position) return parkings.data;
     const here = Coordinates.fromSnapshot(live.position);
     return filters.sortParkings(
       parkings.data.map((parking) => parking.withDistance(here.distanceTo(parking.coordinates))),
     );
-  }, [parkings.data, live.live, live.position, filters]);
+  }, [parkings.data, parkings.isPlaceholderData, destination, live.live, live.position, filters]);
   const count = results?.length;
 
   return (
     <main className={styles.listPage}>
       <header className={styles.listHeader}>
         <div className={styles.listTitles}>
-          <h1 className={styles.listTitle}>Parkings à proximité</h1>
+          <h1 className={styles.listTitle}>
+            {destination ? `Autour de ${destination.label}` : 'Parkings à proximité'}
+          </h1>
           <p className={styles.listCount} aria-live="polite">
             {count === undefined ? 'Chargement…' : parkingsCountLabel(count, filters.radius.meters)}
           </p>
         </div>
         {dataSource === 'demo' && <span className={styles.demo}>Démo</span>}
+        {destination && (
+          <IconButton
+            label="Revenir autour de moi"
+            variant="plain"
+            onClick={() => onDestinationChange(null)}
+          >
+            <CloseIcon />
+          </IconButton>
+        )}
         <FiltersButton
           activeCount={filters.activeCount(defaults)}
           onClick={() => setFiltersOpen(true)}
@@ -116,7 +147,7 @@ export function ListPage({
           >
             {results.map((parking) => (
               <li key={parking.id}>
-                <ParkingRow parking={parking} now={now} />
+                <ParkingRow parking={parking} now={now} walking={destination !== null} />
               </li>
             ))}
           </ul>

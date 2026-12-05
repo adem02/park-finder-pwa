@@ -15,10 +15,17 @@ import type { Theme } from '../theme/theme';
 import {
   CLICKABLE_LAYER_IDS,
   DEFAULT_ZOOM,
+  PARKING_CLUSTERS_LAYER_ID,
   FOCUS_ZOOM,
   PARKINGS_SOURCE_ID,
   mapStyleUrl,
 } from './map-style';
+import {
+  DESTINATION_SOURCE_ID,
+  addDestinationLayers,
+  circleBounds,
+  destinationCollection,
+} from './destination-layers';
 import type { ParkingPinCollection } from './parking-feature.presenter';
 import {
   addParkingLayers,
@@ -33,6 +40,8 @@ setWorkerUrl(maplibreWorkerUrl);
 
 export interface MapViewHandle {
   flyTo(center: CoordinatesSnapshot): void;
+  /** Cadre tout le cercle du rayon autour de `center`, au-dessus du panneau du bas. */
+  fitArea(center: CoordinatesSnapshot, radiusMeters: number, bottomPadding?: number): void;
 }
 
 interface MapViewProps {
@@ -42,6 +51,9 @@ interface MapViewProps {
   pinStyle: PinStyle;
   /** Regrouper les pins proches (non : choix de l'emplacement d'un nouveau parking). */
   cluster?: boolean;
+  /** Destination (épingle et cercle du rayon), ou null. */
+  destination?: CoordinatesSnapshot | null;
+  radiusMeters?: number;
   initialCenter: CoordinatesSnapshot;
   pins: ParkingPinCollection;
   userPosition: CoordinatesSnapshot | null;
@@ -57,7 +69,7 @@ const asMapLike = (map: MapLibreMap): MapLike => ({
   getSource: (id) => map.getSource<GeoJSONSource>(id),
   addSource: (id, source) => map.addSource(id, source),
   getLayer: (id) => map.getLayer(id),
-  addLayer: (layer) => map.addLayer(layer),
+  addLayer: (layer, beforeId) => map.addLayer(layer, beforeId),
   removeLayer: (id) => map.removeLayer(id),
 });
 
@@ -66,6 +78,8 @@ export function MapView({
   theme,
   pinStyle,
   cluster = true,
+  destination = null,
+  radiusMeters = 2000,
   initialCenter,
   pins,
   userPosition,
@@ -79,7 +93,13 @@ export function MapView({
   const handleMoveEnd = useEffectEvent((center: CoordinatesSnapshot) => onMoveEnd(center));
   const handlePinSelect = useEffectEvent((id: ParkingId | null) => onPinSelect(id));
   // Lus au moment où le fond (re)charge : pins, thème et style de pins courants.
-  const readLayerState = useEffectEvent(() => ({ pins, theme, pinStyle, cluster }));
+  const readLayerState = useEffectEvent(() => ({
+    pins,
+    theme,
+    pinStyle,
+    cluster,
+    destination: destinationCollection(destination, radiusMeters),
+  }));
   const appliedTheme = useRef(theme);
   const appliedPinStyle = useRef(pinStyle);
 
@@ -117,6 +137,12 @@ export function MapView({
       addParkingLayers(asMapLike(instance), state.pins, state.theme, state.pinStyle, {
         cluster: state.cluster,
       });
+      addDestinationLayers(
+        asMapLike(instance),
+        state.destination,
+        state.theme,
+        PARKING_CLUSTERS_LAYER_ID,
+      );
       setMap(instance);
     });
 
@@ -164,6 +190,13 @@ export function MapView({
     if (map) setParkingData(asMapLike(map), pins);
   }, [map, pins]);
 
+  // Destination et rayon.
+  useEffect(() => {
+    void map
+      ?.getSource<GeoJSONSource>(DESTINATION_SOURCE_ID)
+      ?.setData(destinationCollection(destination, radiusMeters));
+  }, [map, destination, radiusMeters]);
+
   // Soleil ↔ Lune : on remplace le fond ; « style.load » remet les pins dans le nouveau thème.
   useEffect(() => {
     if (!map || appliedTheme.current === theme) return;
@@ -199,15 +232,35 @@ export function MapView({
     }
   }, [map, userPosition]);
 
-  useImperativeHandle(
-    ref,
-    () => ({
+  // Un mouvement demandé avant que la carte soit prête (MapLibre se charge à la demande) attend.
+  const pendingCamera = useRef<((ready: MapLibreMap) => void) | null>(null);
+  useEffect(() => {
+    if (!map || !pendingCamera.current) return;
+    pendingCamera.current(map);
+    pendingCamera.current = null;
+  }, [map]);
+
+  useImperativeHandle(ref, () => {
+    const move = (action: (ready: MapLibreMap) => void) => {
+      if (map) action(map);
+      else pendingCamera.current = action;
+    };
+    return {
       flyTo(center) {
-        map?.flyTo({ center: [center.longitude, center.latitude], zoom: FOCUS_ZOOM });
+        move((ready) =>
+          ready.flyTo({ center: [center.longitude, center.latitude], zoom: FOCUS_ZOOM }),
+        );
       },
-    }),
-    [map],
-  );
+      fitArea(center, radiusMeters, bottomPadding = 0) {
+        move((ready) =>
+          ready.fitBounds(circleBounds(center, radiusMeters), {
+            padding: { top: 140, bottom: bottomPadding + 24, left: 24, right: 24 },
+            duration: 800,
+          }),
+        );
+      },
+    };
+  }, [map]);
 
   return (
     <div ref={containerRef} className={styles.map} role="region" aria-label="Carte des parkings" />
