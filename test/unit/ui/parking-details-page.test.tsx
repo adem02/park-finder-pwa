@@ -167,4 +167,35 @@ describe('Photos d’un parking existant', () => {
     expect(document.documentElement.dataset.theme).toBe('soleil');
     vi.unstubAllGlobals();
   });
+
+  it('montre la gratuité à l’instant, le cadran et les horaires de la semaine', async () => {
+    renderDetails(
+      aRecord({
+        id: 'p1',
+        name: 'Boulevard Lundy',
+        freeConditions: {
+          pricing: 'partial',
+          freeFirstMinutes: null,
+          maxStayMinutes: 120,
+          discRequired: true,
+          freeWindows: [
+            { days: ['mo', 'tu', 'we', 'th', 'fr', 'sa'], from: '12:00', to: '14:00' },
+            { days: ['mo', 'tu', 'we', 'th', 'fr', 'sa'], from: '19:00', to: '09:00' },
+            { days: ['su'], from: '00:00', to: '23:59' },
+          ],
+        },
+      }),
+    );
+
+    const section = await screen.findByRole('region', { name: 'Gratuité' });
+    expect(within(section).getByText(/^(GRATUIT|PAYANT)$/)).toBeInTheDocument();
+    expect(within(section).getByRole('img', { name: /aujourd’hui|toute la journée/ })).toBeInTheDocument();
+    const week = within(section).getByRole('list', { name: 'Horaires gratuits' });
+    expect(within(week).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'lun-sam12 h-14 h · 19 h-9 h',
+      'dimtoute la journée',
+    ]);
+    expect(within(section).getByText('Disque obligatoire')).toBeInTheDocument();
+  });
 });
+

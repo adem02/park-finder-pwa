@@ -137,13 +137,23 @@ describe('ThemeProvider', () => {
   it('enregistre un nouveau choix et applique la taille du texte', () => {
     vi.setSystemTime(new Date('2026-12-05T20:00Z'));
     const store = new InMemoryPreferencesStore();
-    renderTheme(store, <Probe next={{ theme: 'soleil', textSize: 'grande', pinStyle: 'halo' }} />);
+    renderTheme(
+      store,
+      <Probe
+        next={{ theme: 'soleil', textSize: 'grande', pinStyle: 'halo', freeSchema: 'cadran' }}
+      />,
+    );
     expect(html().dataset.theme).toBe('lune');
 
     act(() => screen.getByRole('button', { name: 'changer' }).click());
 
     expect(html().dataset.theme).toBe('soleil');
     expect(html().dataset.textSize).toBe('grande');
-    expect(store.read()).toEqual({ theme: 'soleil', textSize: 'grande', pinStyle: 'halo' });
+    expect(store.read()).toEqual({
+      theme: 'soleil',
+      textSize: 'grande',
+      pinStyle: 'halo',
+      freeSchema: 'cadran',
+    });
   });
 });

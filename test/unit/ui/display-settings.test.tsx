@@ -70,4 +70,14 @@ describe('Affichage dans le Profil (choix provisoire avant la page Réglages)', 
 
     expect(preferences.read().pinStyle).toBe('bulles');
   });
+
+  it('propose le schéma de gratuité, Cadran par défaut, et garde le choix Frise', async () => {
+    const { preferences } = renderProfile();
+
+    const group = await screen.findByRole('group', { name: 'Schéma de gratuité' });
+    expect(within(group).getByRole('radio', { name: 'Cadran' })).toBeChecked();
+    fireEvent.click(within(group).getByRole('radio', { name: 'Frise' }));
+
+    expect(preferences.read().freeSchema).toBe('frise');
+  });
 });

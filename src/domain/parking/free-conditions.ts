@@ -97,7 +97,7 @@ const DAY_LABELS: Record<WeekDay, string> = {
 };
 
 /** « lun-sam », « dim », « lun, mer, ven », « tous les jours ». */
-function formatDays(days: readonly WeekDay[]): string {
+export function formatDays(days: readonly WeekDay[]): string {
   const indexes = WEEK_DAYS.map((day, index) => (days.includes(day) ? index : -1)).filter(
     (index) => index >= 0,
   );
@@ -119,7 +119,7 @@ function formatDays(days: readonly WeekDay[]): string {
 }
 
 /** « 12 h », « 12 h 30 ». */
-function formatTime(time: string): string {
+export function formatTime(time: string): string {
   const [hours = '0', minutes = '00'] = time.split(':');
   return minutes === '00' ? `${Number(hours)} h` : `${Number(hours)} h ${minutes}`;
 }
@@ -170,3 +170,155 @@ export const PRICING_LABELS: Record<ParkingPricing, string> = {
   free: 'Gratuit',
   partial: 'Partiellement gratuit',
 };
+
+/* ---------- Gratuité à un instant donné (docs/specs/2026-12-05-gratuite-maintenant-design.md) ---------- */
+
+const DAY_MINUTES = 1440;
+const WEEK_MINUTES = 7 * DAY_MINUTES;
+const PARIS_WEEKDAYS: Record<string, WeekDay> = {
+  Mon: 'mo',
+  Tue: 'tu',
+  Wed: 'we',
+  Thu: 'th',
+  Fri: 'fr',
+  Sat: 'sa',
+  Sun: 'su',
+};
+const parisFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Paris',
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Jour et heure (minutes depuis minuit) en France : les créneaux sont des heures françaises. */
+export function parisClock(at: Date): { day: WeekDay; minutes: number } {
+  const parts = Object.fromEntries(parisFormat.formatToParts(at).map((p) => [p.type, p.value]));
+  return {
+    day: PARIS_WEEKDAYS[parts.weekday ?? 'Mon'] ?? 'mo',
+    minutes: Number(parts.hour) * 60 + Number(parts.minute),
+  };
+}
+
+const toMinutes = (time: string) => {
+  const [hours = '0', minutes = '0'] = time.split(':');
+  return Number(hours) * 60 + Number(minutes);
+};
+
+/** Plages gratuites de la semaine en minutes (0 = lundi 0 h), fusionnées, triées, dans [0, 10 080). */
+function weekIntervals(conditions: FreeConditions): { start: number; end: number }[] {
+  const raw: { start: number; end: number }[] = [];
+  for (const window of conditions.freeWindows) {
+    const from = toMinutes(window.from);
+    // « 23:59 » vaut minuit : un créneau 00:00–23:59 couvre toute la journée.
+    const to = window.to === '23:59' ? DAY_MINUTES : toMinutes(window.to);
+    for (const day of window.days) {
+      const start = WEEK_DAYS.indexOf(day) * DAY_MINUTES + from;
+      const end = start - from + (to > from ? to : DAY_MINUTES + to);
+      if (end <= WEEK_MINUTES) raw.push({ start, end });
+      else raw.push({ start, end: WEEK_MINUTES }, { start: 0, end: end - WEEK_MINUTES });
+    }
+  }
+  raw.sort((a, b) => a.start - b.start);
+  const merged: { start: number; end: number }[] = [];
+  for (const interval of raw) {
+    const last = merged.at(-1);
+    if (last && interval.start <= last.end) last.end = Math.max(last.end, interval.end);
+    else merged.push({ ...interval });
+  }
+  return merged;
+}
+
+export type FreeStatus =
+  | { readonly kind: 'always' }
+  | { readonly kind: 'free-now'; readonly until: Date; readonly remainingMinutes: number }
+  | { readonly kind: 'paid-now'; readonly freeFrom: Date; readonly inMinutes: number }
+  | { readonly kind: 'first-minutes'; readonly minutes: number }
+  | { readonly kind: 'max-stay'; readonly minutes: number; readonly disc: boolean };
+
+/**
+ * Ce qui vaut à l'instant `at` : toujours gratuit, gratuit jusqu'à…, payant jusqu'à…, ou gratuit
+ * pour une durée comptée depuis l'arrivée (premières minutes, durée maximale). Heure de France.
+ */
+export function freeStatusAt(conditions: FreeConditions, at: Date): FreeStatus {
+  if (conditions.pricing === 'free') return { kind: 'always' };
+  const intervals = weekIntervals(conditions);
+  if (intervals.length === 0) {
+    if (conditions.freeFirstMinutes !== null) {
+      return { kind: 'first-minutes', minutes: conditions.freeFirstMinutes };
+    }
+    return {
+      kind: 'max-stay',
+      minutes: conditions.maxStayMinutes ?? 0,
+      disc: conditions.discRequired,
+    };
+  }
+  const [first] = intervals;
+  if (intervals.length === 1 && first?.start === 0 && first.end === WEEK_MINUTES) {
+    // Gratuit à toute heure mais limité (zone bleue) : c'est la durée maximale qui compte.
+    if (conditions.maxStayMinutes !== null) {
+      return {
+        kind: 'max-stay',
+        minutes: conditions.maxStayMinutes,
+        disc: conditions.discRequired,
+      };
+    }
+    return { kind: 'always' };
+  }
+
+  const clock = parisClock(at);
+  const now = WEEK_DAYS.indexOf(clock.day) * DAY_MINUTES + clock.minutes;
+  const startOfMinute = Math.floor(at.getTime() / 60_000) * 60_000;
+  const after = (minutes: number) => new Date(startOfMinute + minutes * 60_000);
+  // La semaine est cyclique : la plage qui finit dimanche minuit continue lundi 0 h.
+  const cyclic = [
+    ...intervals,
+    ...intervals.map((i) => ({ start: i.start + WEEK_MINUTES, end: i.end + WEEK_MINUTES })),
+  ];
+  for (let i = 0; i < cyclic.length; i += 1) {
+    const interval = cyclic[i];
+    if (!interval || now < interval.start || now >= interval.end) continue;
+    let end = interval.end;
+    for (const next of cyclic.slice(i + 1)) {
+      if (next.start > end) break;
+      end = Math.max(end, next.end);
+    }
+    const remaining = end - now;
+    return { kind: 'free-now', until: after(remaining), remainingMinutes: remaining };
+  }
+  const next = cyclic.find((interval) => interval.start > now);
+  const wait = (next?.start ?? now) - now;
+  return { kind: 'paid-now', freeFrom: after(wait), inMinutes: wait };
+}
+
+/** Plages gratuites d'un jour, en minutes depuis minuit (pour le cadran, la frise, la semaine). */
+export function freeSegmentsOfDay(
+  conditions: FreeConditions,
+  day: WeekDay,
+): { from: number; to: number }[] {
+  if (conditions.pricing === 'free') return [{ from: 0, to: DAY_MINUTES }];
+  const dayStart = WEEK_DAYS.indexOf(day) * DAY_MINUTES;
+  const dayEnd = dayStart + DAY_MINUTES;
+  return weekIntervals(conditions)
+    .filter((interval) => interval.end > dayStart && interval.start < dayEnd)
+    .map((interval) => ({
+      from: Math.max(interval.start, dayStart) - dayStart,
+      to: Math.min(interval.end, dayEnd) - dayStart,
+    }));
+}
+
+/** Les horaires gratuits de la semaine, une ligne par groupe de jours : « lun-sam » « 12 h-14 h · 19 h-9 h ». */
+export function weeklySchedule(conditions: FreeConditions): { days: string; hours: string }[] {
+  if (conditions.pricing === 'free') return [{ days: 'tous les jours', hours: '24 h/24' }];
+  const byDays = new Map<string, string[]>();
+  for (const window of conditions.freeWindows) {
+    const days = formatDays(window.days);
+    const hours =
+      window.from === '00:00' && window.to === '23:59'
+        ? 'toute la journée'
+        : `${formatTime(window.from)}-${formatTime(window.to)}`;
+    byDays.set(days, [...(byDays.get(days) ?? []), hours]);
+  }
+  return [...byDays].map(([days, hours]) => ({ days, hours: hours.join(' · ') }));
+}

@@ -36,14 +36,20 @@ describe('LocalPreferencesStore', () => {
     const storage = new MemoryStorage();
     const store = new LocalPreferencesStore(asStorage(storage));
 
-    store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'bulles' });
+    store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'bulles', freeSchema: 'frise' });
 
-    expect(store.read()).toEqual({ theme: 'lune', textSize: 'grande', pinStyle: 'bulles' });
+    expect(store.read()).toEqual({
+      theme: 'lune',
+      textSize: 'grande',
+      pinStyle: 'bulles',
+      freeSchema: 'frise',
+    });
     expect(JSON.parse(storage.items.get('placegratos:preferences') ?? '')).toEqual({
       v: 1,
       theme: 'lune',
       textSize: 'grande',
       pinStyle: 'bulles',
+      freeSchema: 'frise',
     });
   });
 
@@ -68,7 +74,17 @@ describe('LocalPreferencesStore', () => {
       theme: 'auto',
       textSize: 'grande',
       pinStyle: 'halo',
+      freeSchema: 'cadran',
     });
+  });
+
+  it('lit un enregistrement d’avant le schéma de gratuité (cadran par défaut)', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      'placegratos:preferences',
+      '{"v":1,"theme":"lune","textSize":"normale","pinStyle":"halo"}',
+    );
+    expect(new LocalPreferencesStore(asStorage(storage)).read().freeSchema).toBe('cadran');
   });
 
   it('lit un enregistrement d’avant le style des pins (Halo par défaut) et ignore un style inconnu', () => {
@@ -87,7 +103,7 @@ describe('LocalPreferencesStore', () => {
     for (const storage of [null, asStorage(brokenStorage)]) {
       const store = new LocalPreferencesStore(storage);
       expect(() =>
-        store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'halo' }),
+        store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'halo', freeSchema: 'cadran' }),
       ).not.toThrow();
       expect(() => store.cacheResolvedTheme('lune', null)).not.toThrow();
       expect(store.read()).toEqual(DEFAULT_DISPLAY_PREFERENCES);
@@ -112,7 +128,12 @@ describe('InMemoryPreferencesStore', () => {
 
     store.cacheResolvedTheme('lune', null);
 
-    expect(store.read()).toEqual({ theme: 'lune', textSize: 'normale', pinStyle: 'halo' });
+    expect(store.read()).toEqual({
+      theme: 'lune',
+      textSize: 'normale',
+      pinStyle: 'halo',
+      freeSchema: 'cadran',
+    });
     expect(store.cached).toEqual({ theme: 'lune', until: null });
   });
 });
@@ -130,7 +151,7 @@ describe('LocalPreferencesStore, stockage bloqué par le navigateur', () => {
       const store = new LocalPreferencesStore();
       expect(store.read()).toEqual(DEFAULT_DISPLAY_PREFERENCES);
       expect(() =>
-        store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'halo' }),
+        store.write({ theme: 'lune', textSize: 'grande', pinStyle: 'halo', freeSchema: 'cadran' }),
       ).not.toThrow();
       expect(() => store.cacheResolvedTheme('lune', null)).not.toThrow();
     } finally {
