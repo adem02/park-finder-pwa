@@ -22,6 +22,7 @@ import { GetParkingDetails } from '@application/parking/get-parking-details.use-
 import { ReportProblem } from '@application/report/report-problem.use-case';
 import { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import { BrowserGeolocation } from '@infrastructure/browser/browser-geolocation';
+import { LocalPreferencesStore } from '@infrastructure/browser/local-preferences.store';
 import { StartupProfileCache } from '@infrastructure/http/startup-profile-cache';
 import { CanvasPhotoProcessor } from '@infrastructure/browser/canvas-photo-processor';
 import { UniversalDirections } from '@infrastructure/browser/universal-directions';
@@ -95,6 +96,7 @@ export async function createContainer(env: Env): Promise<AppContainer> {
     clock,
     dataSource: env.dataSource,
     sessionExpiry: gateways.sessionExpiry,
+    preferences: new LocalPreferencesStore(),
     demoAccount,
     googleSignInUrl:
       env.dataSource === 'api' ? new URL('/auth/google', env.apiUrl).toString() : undefined,

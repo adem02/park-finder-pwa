@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Availability } from '@domain/availability/availability';
 import { DEMO_USER } from '@infrastructure/in-memory/in-memory-parking.store';
+import { InMemoryPreferencesStore } from '@infrastructure/in-memory/in-memory-preferences.store';
 import { ParkingDetailsPage } from '@ui/features/parking/parking-details-page';
 import { aComment, aRecord, minutesAgo } from '../../support/parking.builder';
+import { fakeMatchMedia } from '../../support/fake-match-media';
 import { createTestContainer, renderInApp } from '../../support/render-in-app';
 
 afterEach(cleanup);
@@ -147,5 +149,22 @@ describe('Photos d’un parking existant', () => {
     expect(await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retirer ma photo' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Ajouter des photos')).not.toBeInTheDocument();
+  });
+
+  it('ne change pas de thème tout seul pendant que la fiche est ouverte', async () => {
+    const media = fakeMatchMedia(false);
+    const record = aRecord({ id: 'p1', name: 'Parking Erlon' });
+    const { container } = createTestContainer([record]);
+    renderInApp(<ParkingDetailsPage parkingId={record.id} />, {
+      ...container,
+      preferences: new InMemoryPreferencesStore({ theme: 'systeme' }),
+    });
+    await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 });
+    expect(document.documentElement.dataset.theme).toBe('soleil');
+
+    act(() => media.setDark(true));
+
+    expect(document.documentElement.dataset.theme).toBe('soleil');
+    vi.unstubAllGlobals();
   });
 });

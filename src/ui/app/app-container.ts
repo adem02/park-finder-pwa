@@ -20,6 +20,7 @@ import type { UpdateProfile } from '@application/profile/update-profile.use-case
 import type { FindNearbyParkings } from '@application/parking/find-nearby-parkings.use-case';
 import type { GetParkingDetails } from '@application/parking/get-parking-details.use-case';
 import type { Clock } from '@application/ports/clock.port';
+import type { PreferencesStore } from '@application/ports/preferences.port';
 import type { SessionExpiryPort } from '@application/ports/session-expiry.port';
 import type { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import type { ReportProblem } from '@application/report/report-problem.use-case';
@@ -90,6 +91,8 @@ export interface AppContainer {
   readonly clock: Clock;
   readonly dataSource: 'demo' | 'api';
   readonly sessionExpiry: SessionExpiryPort;
+  /** Préférences d'affichage (thème, taille du texte), gardées sur l'appareil. */
+  readonly preferences: PreferencesStore;
   /** Page de l'API qui lance la connexion Google (navigation complète), absente en démo. */
   readonly googleSignInUrl?: string;
   /** Identifiants affichés sur l'écran de connexion en mode démo. */

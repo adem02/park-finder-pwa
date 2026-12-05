@@ -40,6 +40,7 @@ import {
 } from '@infrastructure/in-memory/in-memory-auth.gateway';
 import { InMemoryCommentGateway } from '@infrastructure/in-memory/in-memory-comment.gateway';
 import { InMemoryParkingGateway } from '@infrastructure/in-memory/in-memory-parking.gateway';
+import { InMemoryPreferencesStore } from '@infrastructure/in-memory/in-memory-preferences.store';
 import { InMemoryProfileGateway } from '@infrastructure/in-memory/in-memory-profile.gateway';
 import {
   InMemoryParkingStore,
@@ -52,6 +53,7 @@ import { FixedClock } from '@infrastructure/time/system-clock';
 import type { AppContainer } from '@ui/app/app-container';
 import { ContainerProvider } from '@ui/app/container-context';
 import { ToastProvider } from '@ui/components/toast';
+import { ThemeProvider } from '@ui/theme/theme-provider';
 import { FakePhotoProcessor } from './fake-photo-processor';
 import { ERLON, NOW } from './parking.builder';
 import {
@@ -97,6 +99,7 @@ export function createTestContainer(
     clock,
     dataSource: 'demo',
     sessionExpiry: neverExpires,
+    preferences: new InMemoryPreferencesStore(),
     demoAccount: DEMO_ACCOUNT,
     useCases: {
       login: new Login(auth),
@@ -160,9 +163,11 @@ export function renderInApp(ui: ReactElement, container: AppContainer) {
   const result = render(
     <ContainerProvider container={container}>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </ThemeProvider>
       </QueryClientProvider>
     </ContainerProvider>,
   );
