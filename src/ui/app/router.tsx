@@ -46,6 +46,10 @@ const PrivacyPage = lazyRouteComponent(
   () => import('../features/legal/privacy-page'),
   'PrivacyPage',
 );
+const DataSourcesPage = lazyRouteComponent(
+  () => import('../features/legal/data-sources-page'),
+  'DataSourcesPage',
+);
 const ModerationPage = lazyRouteComponent(
   () => import('../features/moderation/moderation-page'),
   'ModerationPage',
@@ -88,6 +92,13 @@ const privacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/confidentialite',
   component: PrivacyPage,
+});
+
+/** Sources des données : crédits exigés par les licences des lieux importés, lisibles sans compte. */
+const dataSourcesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sources',
+  component: DataSourcesPage,
 });
 
 /* ---------- Écrans sans compte : onboarding, connexion, inscription ---------- */
@@ -252,6 +263,7 @@ const moderationRoute = createRoute({
 
 export const routeTree = rootRoute.addChildren([
   privacyRoute,
+  dataSourcesRoute,
   guestRoute.addChildren([welcomeRoute, loginRoute, registerRoute, oauthCallbackRoute]),
   appRoute.addChildren([
     tabsRoute.addChildren([mapRoute, listRoute, profileRoute]),
