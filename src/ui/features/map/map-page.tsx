@@ -8,6 +8,7 @@ import { IconButton } from '../../components/icon-button';
 import { LocateIcon, PlusIcon } from '../../components/icons';
 import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { useHeightCssVariable } from '../../hooks/use-height-css-variable';
+import { ParkingFilters } from '@domain/search/parking-filters';
 import { useNow } from '../../hooks/use-now';
 import { LazyMapView as MapView } from '../../map/lazy-map-view';
 import type { MapViewHandle } from '../../map/map-view';
@@ -22,8 +23,15 @@ import type { SearchPageProps } from '../search/list-page';
 import { nearbyErrorMessage } from '../search/messages';
 import { useNearbyParkings } from '../search/use-nearby-parkings';
 import { ParkingPreviewCard } from './parking-preview-card';
-import { PinLegend } from './pin-legend';
+import { DestinationSheet } from '../destination/destination-sheet';
+import { AutoSwitchBanner } from './auto-switch-banner';
+import { QuickSettings } from './quick-settings';
+import { useTheme } from '../../theme/theme-provider';
 import styles from './map-page.module.css';
+
+/** Hauteur du panneau du bas (aperçu, feuille, boutons), pour cadrer la carte au-dessus. */
+const bottomPanelHeight = () =>
+  document.querySelector<HTMLElement>('[data-map-bottom-panel]')?.offsetHeight ?? 0;
 
 /** Au premier point GPS, on recentre seulement si la carte en est loin (dernière position périmée). */
 const FIRST_FIX_RECENTER_METERS = 30;
@@ -33,12 +41,19 @@ const FIRST_FIX_RECENTER_METERS = 30;
  * La carte s'affiche tout de suite, sur la dernière position connue ou sur Reims, sans attendre le
  * GPS ; le point suit ensuite la personne (decisions.md, 2026-12-02), la caméra ne la suit pas.
  */
-export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
+export function MapPage({
+  filters,
+  onFiltersChange,
+  defaults = ParkingFilters.DEFAULT,
+  destination = null,
+  onDestinationChange = () => undefined,
+}: SearchPageProps) {
   const { dataSource } = useContainer();
+  const { theme, preferences } = useTheme();
   const { locateUser } = useUseCases();
   const live = useLivePosition();
   const [initialCenter] = useState<CoordinatesSnapshot>(
-    () => live.position ?? DEFAULT_MAP_CENTER.toSnapshot(),
+    () => destination?.coordinates ?? live.position ?? DEFAULT_MAP_CENTER.toSnapshot(),
   );
   const recenteredOnFix = useRef(false);
   const [locating, setLocating] = useState(false);
@@ -51,17 +66,63 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
   const now = useNow();
 
   const userPosition = live.live ? live.position : null;
-  const parkings = useNearbyParkings(debouncedCenter ?? initialCenter, filters);
+  // Mode destination : la recherche reste ancrée sur la destination, même si l'on déplace la carte.
+  const parkings = useNearbyParkings(
+    destination?.coordinates ?? debouncedCenter ?? initialCenter,
+    filters,
+  );
 
-  // Premier point GPS : on y va une fois, si la personne n'a pas encore déplacé la carte.
+  const destinationKey = destination
+    ? `${destination.coordinates.latitude},${destination.coordinates.longitude}`
+    : null;
+  const aroundMe = userPosition ?? live.position ?? DEFAULT_MAP_CENTER.toSnapshot();
+
+  // Retour « autour de moi » (✕ ou retour arrière) : la recherche repart de la personne.
+  // Ajusté pendant le rendu (pas d'effet), comme la Liste.
+  const [trackedDestination, setTrackedDestination] = useState(destinationKey);
+  if (trackedDestination !== destinationKey) {
+    setTrackedDestination(destinationKey);
+    if (destinationKey === null) setMapCenter(aroundMe);
+  }
+
+  // Caméra : tout le cercle du rayon autour de la destination ; au retour, la personne.
+  const previousDestination = useRef<string | null>(destinationKey);
+  useEffect(() => {
+    const previous = previousDestination.current;
+    previousDestination.current = destinationKey;
+    if (destination) {
+      mapRef.current?.fitArea(destination.coordinates, filters.radius.meters, bottomPanelHeight());
+    } else if (previous !== null) {
+      mapRef.current?.flyTo(aroundMe);
+    }
+    // Seulement quand la destination ou le rayon changent (pas à chaque rendu).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destinationKey, filters.radius.meters]);
+
+  // Premier point GPS : on y va une fois, si la personne n'a pas encore déplacé la carte (jamais en
+  // mode destination : la carte montre la destination).
   useEffect(() => {
     if (!userPosition || recenteredOnFix.current) return;
+    if (destination) {
+      recenteredOnFix.current = true;
+      return;
+    }
     recenteredOnFix.current = true;
     const far =
       Coordinates.fromSnapshot(initialCenter).distanceTo(Coordinates.fromSnapshot(userPosition)) >
       FIRST_FIX_RECENTER_METERS;
     if (mapCenter === null && far) mapRef.current?.flyTo(userPosition);
-  }, [userPosition, initialCenter, mapCenter]);
+  }, [userPosition, initialCenter, mapCenter, destination]);
+
+  // Mode destination : distances depuis la destination exacte (l'API arrondit le centre), et pas de
+  // résultats « autour de moi » montrés le temps de charger.
+  const destinationParkings = useMemo(() => {
+    if (!destination || !parkings.data || parkings.isPlaceholderData) return null;
+    const target = Coordinates.fromSnapshot(destination.coordinates);
+    return parkings.data.map((parking) =>
+      parking.withDistance(target.distanceTo(parking.coordinates)),
+    );
+  }, [destination, parkings.data, parkings.isPlaceholderData]);
 
   const pins = useMemo(
     () => ParkingFeaturePresenter.toFeatureCollection(parkings.data ?? [], now, selectedId),
@@ -69,8 +130,9 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
   );
   const found = parkings.data?.find((parking) => parking.id === selectedId) ?? null;
   // La distance de l'aperçu se mesure depuis la personne, pas depuis le centre de la carte.
+  // En mode destination, la distance de l'aperçu reste celle depuis la destination.
   const selected =
-    found && userPosition
+    found && userPosition && !destination
       ? found.withDistance(Coordinates.fromSnapshot(userPosition).distanceTo(found.coordinates))
       : found;
 
@@ -93,16 +155,21 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
       <Suspense fallback={<div className={styles.mapPlaceholder} aria-hidden="true" />}>
         <MapView
           ref={mapRef}
+          theme={theme}
+          pinStyle={preferences.pinStyle}
           initialCenter={initialCenter}
           pins={pins}
           userPosition={userPosition}
           onMoveEnd={setMapCenter}
           onPinSelect={setSelectedId}
+          destination={destination?.coordinates ?? null}
+          radiusMeters={filters.radius.meters}
         />
       </Suspense>
 
       <div className={styles.top}>
         <header className={styles.topBar}>
+          <QuickSettings />
           <h1 className={styles.title}>PlaceGratos</h1>
           <p className={styles.count} aria-live="polite">
             {parkings.isFetching && count === undefined
@@ -110,10 +177,15 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
               : parkingsCountLabel(count ?? 0, filters.radius.meters)}
           </p>
           {dataSource === 'demo' && <span className={styles.demo}>Démo</span>}
-          <FiltersButton activeCount={filters.activeCount()} onClick={() => setFiltersOpen(true)} />
+          <FiltersButton
+            activeCount={filters.activeCount(defaults)}
+            onClick={() => setFiltersOpen(true)}
+          />
         </header>
 
-        <ActiveFilterChips filters={filters} onChange={onFiltersChange} />
+        <AutoSwitchBanner />
+
+        <ActiveFilterChips filters={filters} defaults={defaults} onChange={onFiltersChange} />
 
         {!live.live && live.reason && (
           <p className={styles.banner} role="status">
@@ -131,7 +203,7 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
         )}
       </div>
 
-      <div ref={bottomPanelRef} className={styles.bottom}>
+      <div ref={bottomPanelRef} className={styles.bottom} data-map-bottom-panel>
         <div className={styles.actions}>
           <Link
             to="/add"
@@ -141,11 +213,7 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
           >
             <PlusIcon width={26} height={26} />
           </Link>
-          <IconButton
-            label="Me localiser"
-            onClick={() => void recenter()}
-            disabled={locating}
-          >
+          <IconButton label="Me localiser" onClick={() => void recenter()} disabled={locating}>
             <LocateIcon />
           </IconButton>
         </div>
@@ -153,11 +221,21 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
         {selected ? (
           <ParkingPreviewCard parking={selected} now={now} onClose={() => setSelectedId(null)} />
         ) : (
-          <PinLegend />
+          <DestinationSheet
+            destination={destination}
+            onDestinationChange={(place) => {
+              setSelectedId(null);
+              onDestinationChange(place);
+            }}
+            parkings={destinationParkings}
+            now={now}
+            onParkingSelect={setSelectedId}
+          />
         )}
       </div>
 
       <FiltersSheet
+        defaults={defaults}
         open={filtersOpen}
         filters={filters}
         onClose={() => setFiltersOpen(false)}

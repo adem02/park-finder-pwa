@@ -3,7 +3,7 @@ import styles from './privacy-page.module.css';
 
 /** Contact pour exercer ses droits (RGPD). Une seule adresse à changer ici. */
 export const PRIVACY_CONTACT = 'almahtec@gmail.com';
-const UPDATED_ON = '26 novembre 2026';
+const UPDATED_ON = '5 décembre 2026';
 
 /**
  * Politique de confidentialité, publique (sans compte) : exigée par le RGPD et par Google
@@ -34,11 +34,6 @@ export function PrivacyPage() {
           Les crédits des données de stationnement sont sur la page{' '}
           <Link to="/sources">Sources des données</Link>.
         </p>
-
-        <section>
-          <h2>Responsable du traitement</h2>
-          <p>Ahmed DEM, éditeur de PlaceGratos. Contact : {mail}.</p>
-        </section>
 
         <section>
           <h2>Données collectées</h2>
@@ -99,10 +94,11 @@ export function PrivacyPage() {
             <li>Journaux techniques : 7 jours.</li>
           </ul>
           <p>
-            Vous pouvez supprimer votre compte à tout moment depuis votre profil. Votre e-mail, votre
-            pseudo, vos points, vos badges et vos commentaires sont alors effacés. Les parkings que
-            vous avez ajoutés restent sur la carte, au nom de PlaceGratos, et vos votes et
-            signalements sont conservés sans aucun lien avec vous. Vous pouvez aussi écrire à {mail}.
+            Vous pouvez supprimer votre compte à tout moment depuis les Réglages. Votre e-mail,
+            votre pseudo, vos points, vos badges et vos commentaires sont alors effacés. Les
+            parkings que vous avez ajoutés restent sur la carte, au nom de PlaceGratos, et vos votes
+            et signalements sont conservés sans aucun lien avec vous. Vous pouvez aussi écrire à{' '}
+            {mail}.
           </p>
         </section>
 
@@ -114,6 +110,11 @@ export function PrivacyPage() {
               Serveur de l’application, journaux techniques et sauvegardes : Scaleway, en France.
             </li>
             <li>Diffusion de l’application : Google Firebase Hosting.</li>
+            <li>
+              Recherche d’adresses : Géoplateforme de l’IGN, qui reçoit le texte tapé dans « Où
+              allez-vous ? » au fil de la saisie (avec, comme tout site, votre adresse IP), sans
+              compte ni position.
+            </li>
             <li>
               Photos des parkings : Cloudinary. Ce prestataire peut traiter des données hors de
               l’Union européenne, avec les garanties prévues par le RGPD (clauses contractuelles
@@ -139,8 +140,10 @@ export function PrivacyPage() {
               connexion (10 minutes).
             </li>
             <li>
-              Le stockage de votre navigateur : il retient que l’écran de présentation a été vu et
-              garde l’application disponible hors connexion.
+              Le stockage de votre navigateur : il retient que l’écran de présentation a été vu, vos
+              réglages, votre dernière position et vos lieux (Maison, Travail, destinations
+              récentes), qui ne quittent pas votre téléphone, et garde l’application disponible hors
+              connexion.
             </li>
           </ul>
           <p>
@@ -152,9 +155,11 @@ export function PrivacyPage() {
         <section>
           <h2>Vos droits</h2>
           <p>
-            Vous pouvez demander l’accès à vos données, leur rectification, leur effacement, leur
-            portabilité, la limitation de leur traitement ou vous y opposer, en écrivant à {mail}.
-            Nous répondons sous un mois. Vous pouvez aussi adresser une réclamation à la CNIL (
+            Ces données sont traitées par la personne qui édite PlaceGratos à titre bénévole, Ahmed
+            Dem, que vous pouvez joindre à {mail}. Vous pouvez demander l’accès à vos données, leur
+            rectification, leur effacement, leur portabilité, la limitation de leur traitement ou
+            vous y opposer, en écrivant à cette même adresse. Nous répondons sous un mois. Vous
+            pouvez aussi adresser une réclamation à la CNIL (
             <a href="https://www.cnil.fr" target="_blank" rel="noreferrer">
               cnil.fr
             </a>

@@ -27,7 +27,7 @@
   padding: var(--space-lg) var(--space-md);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: 0 1px 3px rgb(17 24 39 / 0.08);
+  box-shadow: var(--shadow-card);
 }
 
 .tabs {
@@ -51,7 +51,7 @@
 .tab[aria-current='page'] {
   color: var(--color-text-primary);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(17 24 39 / 0.1);
+  box-shadow: var(--shadow-card);
 }
 
 .intro {
@@ -79,7 +79,7 @@
   padding: 10px var(--space-md);
   border-radius: var(--radius-md);
   font-weight: 500;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
 }
 
@@ -103,11 +103,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
 }
 
 .rule[data-met] {
-  color: var(--color-success);
+  color: var(--color-free-text);
 }
 
 .visuallyHidden {

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ParkingSummary } from '@domain/parking/parking-summary';
 import { AvailabilityBadge } from '../../components/availability-badge';
 import { CheckBadgeIcon, ChevronRightIcon, ParkingIcon, ThumbUpIcon } from '../../components/icons';
+import { walkingMinutes } from '@domain/destination/place';
 import { formatDistance } from '../../format/format-distance';
 import styles from './search.module.css';
 import { ToVerifyPill } from '../moderation/moderation-labels';
@@ -11,10 +12,12 @@ import { photoUrl } from '../../format/photo-url';
 interface ParkingRowProps {
   parking: ParkingSummary;
   now: Date;
+  /** Mode destination : la distance se dit en minutes à pied depuis la destination. */
+  walking?: boolean;
 }
 
 /** Une ligne de la liste : toute la ligne mène au détail. */
-export function ParkingRow({ parking, now }: ParkingRowProps) {
+export function ParkingRow({ parking, now, walking = false }: ParkingRowProps) {
   const { coverPhoto, score } = parking;
 
   return (
@@ -37,7 +40,11 @@ export function ParkingRow({ parking, now }: ParkingRowProps) {
         <span className={styles.rowMeta}>
           <span>{PARKING_KIND_LABELS[parking.kind]}</span>
           <span aria-hidden="true">·</span>
-          <span>à {formatDistance(parking.distanceMeters)}</span>
+          <span>
+            {walking
+              ? `${walkingMinutes(parking.distanceMeters)} min à pied`
+              : `à ${formatDistance(parking.distanceMeters)}`}
+          </span>
           <span aria-hidden="true">·</span>
           <span>{parking.totalSpots} places</span>
           {parking.freeConditions.pricing === 'partial' && (

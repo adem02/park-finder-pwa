@@ -144,4 +144,22 @@ describe('ParkingFilters', () => {
     expect(filtersWith({ radiusMeters: 2000 }).widerRadius()?.meters).toBe(5000);
     expect(filtersWith({ radiusMeters: 10000 }).widerRadius()).toBeNull();
   });
+
+  describe('par rapport aux valeurs par défaut de la personne', () => {
+    const base = filtersWith({ radiusMeters: 5000, pricing: 'all' });
+
+    it('ne compte pas comme actif un critère égal à son défaut', () => {
+      expect(filtersWith({ radiusMeters: 5000, pricing: 'all' }).activeCount(base)).toBe(0);
+      expect(filtersWith({ radiusMeters: 2000, pricing: 'all' }).activeCriteria(base)).toEqual([
+        'radius',
+      ]);
+    });
+
+    it('remet un critère à son défaut', () => {
+      const filters = filtersWith({ radiusMeters: 10000, pricing: 'partial' });
+
+      expect(filters.reset('radius', base).radius.meters).toBe(5000);
+      expect(filters.reset('pricing', base).pricing).toBe('all');
+    });
+  });
 });

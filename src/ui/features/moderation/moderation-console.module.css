@@ -50,7 +50,7 @@
   border-radius: var(--radius-full);
   font: var(--text-badge);
   text-align: center;
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-danger);
 }
 
@@ -118,7 +118,7 @@
 }
 
 .table tbody tr[aria-selected='true'] {
-  background: rgb(37 99 235 / 0.08);
+  background: var(--color-primary-surface);
   outline: none;
 }
 

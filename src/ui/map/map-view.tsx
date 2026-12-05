@@ -7,27 +7,32 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import {
-  useEffect,
-  useEffectEvent,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type Ref,
-} from 'react';
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { CoordinatesSnapshot } from '@domain/geo/coordinates';
 import type { ParkingId } from '@domain/parking/parking-summary';
+import type { PinStyle } from '@application/ports/preferences.port';
+import type { Theme } from '../theme/theme';
 import {
+  CLICKABLE_LAYER_IDS,
   DEFAULT_ZOOM,
+  PARKING_CLUSTERS_LAYER_ID,
   FOCUS_ZOOM,
-  MAP_STYLE_URL,
-  PARKING_PINS_LAYER_ID,
   PARKINGS_SOURCE_ID,
-  parkingPinsLayer,
-  parkingSelectionLayer,
+  mapStyleUrl,
 } from './map-style';
-import { registerPinIcons } from './pin-icons';
+import {
+  DESTINATION_SOURCE_ID,
+  addDestinationLayers,
+  circleBounds,
+  destinationCollection,
+} from './destination-layers';
 import type { ParkingPinCollection } from './parking-feature.presenter';
+import {
+  addParkingLayers,
+  removeParkingLayers,
+  setParkingData,
+  type MapLike,
+} from './parking-layers';
 import styles from './map-view.module.css';
 
 // MapLibre 6 charge son worker depuis un fichier séparé : on lui donne l'URL émise par Vite.
@@ -35,10 +40,20 @@ setWorkerUrl(maplibreWorkerUrl);
 
 export interface MapViewHandle {
   flyTo(center: CoordinatesSnapshot): void;
+  /** Cadre tout le cercle du rayon autour de `center`, au-dessus du panneau du bas. */
+  fitArea(center: CoordinatesSnapshot, radiusMeters: number, bottomPadding?: number): void;
 }
 
 interface MapViewProps {
   ref?: Ref<MapViewHandle>;
+  /** Fond et pins en Soleil ou en Lune ; un changement remplace le fond sans recréer la carte. */
+  theme: Theme;
+  pinStyle: PinStyle;
+  /** Regrouper les pins proches (non : choix de l'emplacement d'un nouveau parking). */
+  cluster?: boolean;
+  /** Destination (épingle et cercle du rayon), ou null. */
+  destination?: CoordinatesSnapshot | null;
+  radiusMeters?: number;
   initialCenter: CoordinatesSnapshot;
   pins: ParkingPinCollection;
   userPosition: CoordinatesSnapshot | null;
@@ -47,8 +62,24 @@ interface MapViewProps {
 }
 
 /** Seul composant qui connaît MapLibre. Le reste de l'UI lui passe du GeoJSON. */
+/** Ce que les couches des parkings utilisent de la carte. */
+const asMapLike = (map: MapLibreMap): MapLike => ({
+  hasImage: (name) => map.hasImage(name),
+  addImage: (name, image, options) => map.addImage(name, image, options),
+  getSource: (id) => map.getSource<GeoJSONSource>(id),
+  addSource: (id, source) => map.addSource(id, source),
+  getLayer: (id) => map.getLayer(id),
+  addLayer: (layer, beforeId) => map.addLayer(layer, beforeId),
+  removeLayer: (id) => map.removeLayer(id),
+});
+
 export function MapView({
   ref,
+  theme,
+  pinStyle,
+  cluster = true,
+  destination = null,
+  radiusMeters = 2000,
   initialCenter,
   pins,
   userPosition,
@@ -61,7 +92,16 @@ export function MapView({
 
   const handleMoveEnd = useEffectEvent((center: CoordinatesSnapshot) => onMoveEnd(center));
   const handlePinSelect = useEffectEvent((id: ParkingId | null) => onPinSelect(id));
-  const readInitialPins = useEffectEvent(() => pins);
+  // Lus au moment où le fond (re)charge : pins, thème et style de pins courants.
+  const readLayerState = useEffectEvent(() => ({
+    pins,
+    theme,
+    pinStyle,
+    cluster,
+    destination: destinationCollection(destination, radiusMeters),
+  }));
+  const appliedTheme = useRef(theme);
+  const appliedPinStyle = useRef(pinStyle);
 
   // Création de la carte, une seule fois.
   useEffect(() => {
@@ -70,7 +110,7 @@ export function MapView({
 
     const instance = new MapLibreMap({
       container,
-      style: MAP_STYLE_URL,
+      style: mapStyleUrl(readLayerState().theme),
       center: [initialCenter.longitude, initialCenter.latitude],
       zoom: DEFAULT_ZOOM,
       // Les lieux importés viennent de données ouvertes (OSM sous ODbL, IGN et collectivités sous Licence
@@ -90,11 +130,19 @@ export function MapView({
       .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
       ?.classList.remove('maplibregl-compact-show');
 
-    instance.on('load', () => {
-      instance.addSource(PARKINGS_SOURCE_ID, { type: 'geojson', data: readInitialPins() });
-      registerPinIcons(instance);
-      instance.addLayer(parkingSelectionLayer);
-      instance.addLayer(parkingPinsLayer);
+    // Au premier fond puis à chaque changement de fond (thème) : `setStyle` retire tout ce qui a été
+    // ajouté, on remet sources, images et couches avec l'état courant.
+    instance.on('style.load', () => {
+      const state = readLayerState();
+      addParkingLayers(asMapLike(instance), state.pins, state.theme, state.pinStyle, {
+        cluster: state.cluster,
+      });
+      addDestinationLayers(
+        asMapLike(instance),
+        state.destination,
+        state.theme,
+        PARKING_CLUSTERS_LAYER_ID,
+      );
       setMap(instance);
     });
 
@@ -105,18 +153,29 @@ export function MapView({
 
     instance.on('click', (event: MapMouseEvent) => {
       const [feature] = instance.queryRenderedFeatures(event.point, {
-        layers: [PARKING_PINS_LAYER_ID],
+        layers: CLICKABLE_LAYER_IDS.filter((id) => instance.getLayer(id)),
       });
+      const clusterId: unknown = feature?.properties.cluster_id;
+      if (typeof clusterId === 'number') {
+        // Un groupe : on zoome jusqu'à ce qu'il se sépare.
+        void instance
+          .getSource<GeoJSONSource>(PARKINGS_SOURCE_ID)
+          ?.getClusterExpansionZoom(clusterId)
+          .then((zoom) => instance.easeTo({ center: event.lngLat, zoom }));
+        return;
+      }
       const id: unknown = feature?.properties.id;
       handlePinSelect(typeof id === 'string' ? id : null);
     });
 
-    instance.on('mouseenter', PARKING_PINS_LAYER_ID, () => {
-      instance.getCanvas().style.cursor = 'pointer';
-    });
-    instance.on('mouseleave', PARKING_PINS_LAYER_ID, () => {
-      instance.getCanvas().style.cursor = '';
-    });
+    for (const layerId of CLICKABLE_LAYER_IDS) {
+      instance.on('mouseenter', layerId, () => {
+        instance.getCanvas().style.cursor = 'pointer';
+      });
+      instance.on('mouseleave', layerId, () => {
+        instance.getCanvas().style.cursor = '';
+      });
+    }
 
     return () => {
       setMap(null);
@@ -128,8 +187,32 @@ export function MapView({
 
   // Mise à jour des pins.
   useEffect(() => {
-    void map?.getSource<GeoJSONSource>(PARKINGS_SOURCE_ID)?.setData(pins);
+    if (map) setParkingData(asMapLike(map), pins);
   }, [map, pins]);
+
+  // Destination et rayon.
+  useEffect(() => {
+    void map
+      ?.getSource<GeoJSONSource>(DESTINATION_SOURCE_ID)
+      ?.setData(destinationCollection(destination, radiusMeters));
+  }, [map, destination, radiusMeters]);
+
+  // Soleil ↔ Lune : on remplace le fond ; « style.load » remet les pins dans le nouveau thème.
+  useEffect(() => {
+    if (!map || appliedTheme.current === theme) return;
+    appliedTheme.current = theme;
+    map.setStyle(mapStyleUrl(theme));
+  }, [map, theme]);
+
+  // Halo ↔ Bulles : seules les couches changent.
+  useEffect(() => {
+    if (!map || appliedPinStyle.current === pinStyle) return;
+    appliedPinStyle.current = pinStyle;
+    const target = asMapLike(map);
+    removeParkingLayers(target);
+    const state = readLayerState();
+    addParkingLayers(target, state.pins, state.theme, pinStyle, { cluster: state.cluster });
+  }, [map, pinStyle]);
 
   // Point bleu de l'utilisateur.
   useEffect(() => {
@@ -149,15 +232,37 @@ export function MapView({
     }
   }, [map, userPosition]);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      flyTo(center) {
-        map?.flyTo({ center: [center.longitude, center.latitude], zoom: FOCUS_ZOOM });
-      },
-    }),
-    [map],
-  );
+  // Un mouvement demandé avant que la carte soit prête (MapLibre se charge à la demande) attend.
+  const pendingCamera = useRef<((ready: MapLibreMap) => void) | null>(null);
+  useEffect(() => {
+    if (!map || !pendingCamera.current) return;
+    pendingCamera.current(map);
+    pendingCamera.current = null;
+  }, [map]);
 
-  return <div ref={containerRef} className={styles.map} role="region" aria-label="Carte des parkings" />;
+  useImperativeHandle(ref, () => {
+    const move = (action: (ready: MapLibreMap) => void) => {
+      if (map) action(map);
+      else pendingCamera.current = action;
+    };
+    return {
+      flyTo(center) {
+        move((ready) =>
+          ready.flyTo({ center: [center.longitude, center.latitude], zoom: FOCUS_ZOOM }),
+        );
+      },
+      fitArea(center, radiusMeters, bottomPadding = 0) {
+        move((ready) =>
+          ready.fitBounds(circleBounds(center, radiusMeters), {
+            padding: { top: 140, bottom: bottomPadding + 24, left: 24, right: 24 },
+            duration: 800,
+          }),
+        );
+      },
+    };
+  }, [map]);
+
+  return (
+    <div ref={containerRef} className={styles.map} role="region" aria-label="Carte des parkings" />
+  );
 }

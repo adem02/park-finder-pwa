@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RestoreSession } from '@application/auth/restore-session.use-case';
 import { NetworkError } from '@application/errors/gateway.errors';
@@ -8,7 +8,7 @@ import type { AuthGateway } from '@application/ports/auth.gateway';
 import { err } from '@domain/shared/result';
 import { ContainerProvider } from '@ui/app/container-context';
 import { createAppRouter } from '@ui/app/router';
-import { SessionGate, WAKING_UP_HINT_DELAY_MS } from '@ui/app/session-gate';
+import { SessionGate } from '@ui/app/session-gate';
 import { ToastProvider } from '@ui/components/toast';
 import { createTestContainer } from '../../support/render-in-app';
 
@@ -78,7 +78,34 @@ describe('SessionGate', () => {
     expect(resume).toHaveBeenCalledTimes(2);
   });
 
-  it('explique l’attente après quelques secondes de chargement', () => {
+  it('retire l’écran de démarrage quand la session est connue', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="splash"></div>');
+    // Visiteur sans compte : l'accueil s'affiche (pas la carte, que jsdom ne sait pas dessiner).
+    const { container } = createTestContainer([], { signedIn: false });
+    render(
+      <ContainerProvider container={container}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <ToastProvider>
+            <SessionGate router={createAppRouter()} />
+          </ToastProvider>
+        </QueryClientProvider>
+      </ContainerProvider>,
+    );
+
+    await waitFor(() => expect(document.getElementById('splash')).toBeNull());
+  });
+
+  it('retire l’écran de démarrage en cas d’erreur, pour montrer « Réessayer »', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="splash"></div>');
+    renderWithUnreachableApi();
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
+    await waitFor(() => expect(document.getElementById('splash')).toBeNull());
+  });
+
+  it('n’affiche jamais « Démarrage du serveur… » pendant l’attente', () => {
     vi.useFakeTimers();
     try {
       const resume = vi.fn<AuthGateway['resume']>(() => new Promise(() => undefined));
@@ -92,9 +119,14 @@ describe('SessionGate', () => {
       const { container } = createTestContainer([]);
       render(
         <ContainerProvider
-          container={{ ...container, useCases: { ...container.useCases, restoreSession: new RestoreSession(auth) } }}
+          container={{
+            ...container,
+            useCases: { ...container.useCases, restoreSession: new RestoreSession(auth) },
+          }}
         >
-          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <QueryClientProvider
+            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+          >
             <ToastProvider>
               <SessionGate router={createAppRouter()} />
             </ToastProvider>
@@ -102,11 +134,10 @@ describe('SessionGate', () => {
         </ContainerProvider>,
       );
 
-      expect(screen.queryByText('Démarrage du serveur…')).not.toBeInTheDocument();
       act(() => {
-        vi.advanceTimersByTime(WAKING_UP_HINT_DELAY_MS);
+        vi.advanceTimersByTime(10_000);
       });
-      expect(screen.getByText('Démarrage du serveur…')).toBeInTheDocument();
+      expect(screen.queryByText('Démarrage du serveur…')).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

@@ -2,10 +2,10 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 
-const fromSrc = (path: string): string =>
-  fileURLToPath(new URL(`./src/${path}`, import.meta.url));
+const fromSrc = (path: string): string => fileURLToPath(new URL(`./src/${path}`, import.meta.url));
 
 const DAY_IN_SECONDS = 24 * 60 * 60;
 
@@ -35,7 +35,15 @@ function preconnectApi(): Plugin {
   };
 }
 
+/** Version affichée dans les Réglages (« Version 0.1.0 »). */
+const APP_VERSION = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+    version: string;
+  }
+).version;
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   server: { port: DEV_PORT, strictPort: true },
   preview: { port: PREVIEW_PORT, strictPort: true },
   build: {
@@ -45,7 +53,11 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'maplibre-vendor', test: /node_modules[\\/]maplibre-gl[\\/]/, priority: 30 },
-            { name: 'react-vendor', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/, priority: 20 },
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
             { name: 'tanstack-vendor', test: /node_modules[\\/]@tanstack[\\/]/, priority: 20 },
           ],
         },
@@ -77,8 +89,8 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#3B82F6',
-        background_color: '#F9FAFB',
+        theme_color: '#1756c8',
+        background_color: '#101c36',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -93,7 +105,7 @@ export default defineConfig({
         // carte télécharge déjà elle-même, et la démo, inutile à un build branché sur l'API. Le
         // pré-cache les aurait téléchargés une seconde fois au premier passage, en concurrence
         // avec la carte et l'API. Ils sont mis en cache à leur premier usage (règle ci-dessous).
-        globIgnores: ['**/maplibre-*', '**/demo-gateways-*'],
+        globIgnores: ['**/maplibre-*', '**/demo-gateways-*', 'splash/**'],
         // Hors ligne en lecture seule (docs/decisions.md) : le service worker garde le shell,
         // les tuiles et les photos. Les données API passent par le cache TanStack Query.
         runtimeCaching: [

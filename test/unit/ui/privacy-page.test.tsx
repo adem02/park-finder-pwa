@@ -21,11 +21,28 @@ describe('PrivacyPage', () => {
     expect(contacts[0]?.getAttribute('href')).toBe(`mailto:${PRIVACY_CONTACT}`);
   });
 
+  it('identifie l’éditeur dans « Vos droits », sans section dédiée en tête', async () => {
+    renderSignedOut(<PrivacyPage />);
+
+    const rights = (await screen.findByRole('heading', { name: 'Vos droits' })).closest('section');
+    expect(rights?.textContent).toMatch(/édite PlaceGratos à titre bénévole, Ahmed Dem/);
+    expect(screen.queryByRole('heading', { name: 'Responsable du traitement' })).toBeNull();
+  });
+
   it('mentionne les journaux techniques et leur durée de conservation', async () => {
     renderSignedOut(<PrivacyPage />);
 
     expect(await screen.findByText(/type de navigateur/)).toBeTruthy();
     expect(screen.getByText('Journaux techniques : 7 jours.')).toBeTruthy();
+  });
+
+  it('dit où vont l’adresse saisie et les lieux enregistrés', async () => {
+    renderSignedOut(<PrivacyPage />);
+
+    expect(
+      await screen.findByText(/Recherche d’adresses : Géoplateforme de l’IGN/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Maison, Travail, destinations récentes/)).toBeInTheDocument();
   });
 
   it('est accessible depuis la connexion', async () => {

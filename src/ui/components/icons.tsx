@@ -168,3 +168,12 @@ export const ShieldIcon = (props: IconProps) => (
     <path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z" />
   </svg>
 );
+
+/** Curseurs : réglages (page Réglages, réglages rapides). */
+export const SlidersIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </svg>
+);

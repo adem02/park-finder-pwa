@@ -10,17 +10,10 @@
 
 .logo {
   color: var(--color-primary);
-  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .message {
   margin: 0;
   max-width: 32ch;
   color: var(--color-text-secondary);
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.4;
-  }
 }

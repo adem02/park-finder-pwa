@@ -7,6 +7,8 @@ import type { ReportAvailability } from '@application/availability/report-availa
 import type { ListParkingComments } from '@application/comment/list-parking-comments.use-case';
 import type { PostComment } from '@application/comment/post-comment.use-case';
 import type { LocateUser } from '@application/location/locate-user.use-case';
+import type { SearchPlaces } from '@application/destination/search-places.use-case';
+import type { PlacesStore } from '@application/ports/places.store';
 import type { WatchUserPosition } from '@application/location/watch-user-position.use-case';
 import type { GetDirections } from '@application/navigation/get-directions.use-case';
 import type { AddParking } from '@application/parking/add-parking.use-case';
@@ -20,6 +22,7 @@ import type { UpdateProfile } from '@application/profile/update-profile.use-case
 import type { FindNearbyParkings } from '@application/parking/find-nearby-parkings.use-case';
 import type { GetParkingDetails } from '@application/parking/get-parking-details.use-case';
 import type { Clock } from '@application/ports/clock.port';
+import type { PreferencesStore } from '@application/ports/preferences.port';
 import type { SessionExpiryPort } from '@application/ports/session-expiry.port';
 import type { ToggleVote } from '@application/vote/toggle-vote.use-case';
 import type { ReportProblem } from '@application/report/report-problem.use-case';
@@ -82,6 +85,7 @@ export interface UseCases {
   readonly updateCapabilities: UpdateCapabilities;
   readonly getDirections: GetDirections;
   readonly locateUser: LocateUser;
+  readonly searchPlaces: SearchPlaces;
   readonly watchUserPosition: WatchUserPosition;
 }
 
@@ -90,6 +94,10 @@ export interface AppContainer {
   readonly clock: Clock;
   readonly dataSource: 'demo' | 'api';
   readonly sessionExpiry: SessionExpiryPort;
+  /** Préférences d'affichage (thème, taille du texte), gardées sur l'appareil. */
+  readonly preferences: PreferencesStore;
+  /** Maison, Travail et destinations récentes, gardées sur l'appareil. */
+  readonly places: PlacesStore;
   /** Page de l'API qui lance la connexion Google (navigation complète), absente en démo. */
   readonly googleSignInUrl?: string;
   /** Identifiants affichés sur l'écran de connexion en mode démo. */

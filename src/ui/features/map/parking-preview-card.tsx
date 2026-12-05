@@ -1,12 +1,18 @@
 import { Link } from '@tanstack/react-router';
+import { useMemo } from 'react';
 import type { ParkingSummary } from '@domain/parking/parking-summary';
-import { AvailabilityBadge } from '../../components/availability-badge';
-import { ChevronRightIcon, CheckBadgeIcon, CloseIcon } from '../../components/icons';
+import { useUseCases } from '../../app/container-context';
+import { Button } from '../../components/button';
 import { IconButton } from '../../components/icon-button';
+import { CheckBadgeIcon, CloseIcon } from '../../components/icons';
 import { formatDistance } from '../../format/format-distance';
-import styles from './parking-preview-card.module.css';
+import { formatTimeAgo } from '../../format/format-time-ago';
+import { useTheme } from '../../theme/theme-provider';
+import { DirectionsSheet } from '../parking/directions-sheet';
+import { FreeNow } from '../parking/free-now/free-now';
 import { PARKING_KIND_LABELS } from '../parking/parking-kind-labels';
-import { summarizeFreeConditions } from '@domain/parking/free-conditions';
+import { useGoThere } from '../parking/use-go-there';
+import styles from './parking-preview-card.module.css';
 
 interface ParkingPreviewCardProps {
   parking: ParkingSummary;
@@ -14,46 +20,81 @@ interface ParkingPreviewCardProps {
   onClose: () => void;
 }
 
+/**
+ * Aperçu flottant d'un pin, pour quelqu'un au volant : la gratuité à l'instant en grand, trois
+ * chiffres, puis « Y aller » (docs/specs/2026-12-05-gratuite-maintenant-design.md).
+ */
 export function ParkingPreviewCard({ parking, now, onClose }: ParkingPreviewCardProps) {
+  const { getDirections } = useUseCases();
+  const { preferences } = useTheme();
+  const directions = useMemo(
+    () => getDirections.execute({ destination: parking.coordinates, label: parking.name }),
+    [getDirections, parking],
+  );
+  const goThere = useGoThere(directions);
+
+  const spots = parking.availability.spotsAt(now);
+  const reportedAt = parking.availability.reportedAt;
+  let freeLabel = 'libres · pas d’info';
+  if (spots === 0) freeLabel = 'Complet';
+  else if (spots !== null && reportedAt) freeLabel = `libres · ${formatTimeAgo(reportedAt, now)}`;
+
   return (
     <article className={styles.card} aria-label={`Parking ${parking.name}`}>
       <header className={styles.header}>
         <div className={styles.titles}>
           <h2 className={styles.name}>{parking.name}</h2>
-          {parking.isVerified() && (
-            <span className={styles.verified}>
-              <CheckBadgeIcon />
-              Vérifié
-            </span>
-          )}
+          <p className={styles.meta}>
+            {PARKING_KIND_LABELS[parking.kind]}
+            {parking.isVerified() && (
+              <span className={styles.verified}>
+                <CheckBadgeIcon />
+                Vérifié
+              </span>
+            )}
+          </p>
         </div>
         <IconButton label="Fermer" variant="plain" onClick={onClose}>
           <CloseIcon />
         </IconButton>
       </header>
 
-      <AvailabilityBadge
-        availability={parking.availability}
-        totalSpots={parking.totalSpots}
+      <FreeNow
+        conditions={parking.freeConditions}
         now={now}
+        schema={preferences.freeSchema}
+        size="compact"
       />
 
-      <p className={styles.meta}>
-        {PARKING_KIND_LABELS[parking.kind]} · {parking.totalSpots} places · à{' '}
-        {formatDistance(parking.distanceMeters)}
-      </p>
-      {parking.freeConditions.pricing === 'partial' && (
-        <p className={styles.meta}>{summarizeFreeConditions(parking.freeConditions)}</p>
-      )}
+      <ul className={styles.figures} aria-label="En bref">
+        <li className={styles.figure}>
+          <strong>{formatDistance(parking.distanceMeters)}</strong>
+          <span>distance</span>
+        </li>
+        <li className={styles.figure}>
+          <strong>{spots === null ? '–' : spots}</strong>
+          <span>{freeLabel}</span>
+        </li>
+        <li className={styles.figure}>
+          <strong>{parking.totalSpots}</strong>
+          <span>places</span>
+        </li>
+      </ul>
 
-      <Link
-        to="/parking/$parkingId"
-        params={{ parkingId: parking.id }}
-        className={styles.detailsLink}
-      >
-        Voir le détail
-        <ChevronRightIcon width={18} height={18} />
-      </Link>
+      <div className={styles.actions}>
+        <Button block onClick={goThere.go}>
+          Y aller
+        </Button>
+        <Link
+          to="/parking/$parkingId"
+          params={{ parkingId: parking.id }}
+          className={styles.detailsLink}
+        >
+          Détails
+        </Link>
+      </div>
+
+      <DirectionsSheet open={goThere.sheetOpen} links={directions} onClose={goThere.closeSheet} />
     </article>
   );
 }

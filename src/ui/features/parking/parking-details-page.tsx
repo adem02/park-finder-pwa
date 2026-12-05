@@ -25,6 +25,7 @@ import { AddPhotos } from './add-photos';
 import { CommentItem } from './comment-item';
 import { DeleteParking } from './delete-parking';
 import { DirectionsSheet } from './directions-sheet';
+import { useGoThere } from './use-go-there';
 import { parkingErrorMessage } from './messages';
 import { PhotosCarousel } from './photos-carousel';
 import { ProblemReportSheet } from './problem-report-sheet';
@@ -36,22 +37,28 @@ import { VoteButtons } from './vote-buttons';
 import commentStyles from './comments.module.css';
 import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
+import { useHoldThemeSwitch } from '../../theme/theme-provider';
 import { VerificationBanner } from '../moderation/moderation-labels';
 import { ReportedPill, TeamDecisionNotice } from '../moderation/team-sheets';
-import { PRICING_LABELS, summarizeFreeConditions } from '@domain/parking/free-conditions';
+import { weeklySchedule } from '@domain/parking/free-conditions';
+import { useTheme } from '../../theme/theme-provider';
+import { FreeNow } from './free-now/free-now';
 import { PARKING_KIND_LABELS } from './parking-kind-labels';
 import { useTeamView, type TeamContentView } from '../moderation/use-team-view';
 
 export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const { getDirections } = useUseCases();
+  // Pas de bascule Soleil / Lune pendant qu'on lit une fiche (docs/specs/2026-12-05-fondations-design.md).
+  useHoldThemeSwitch();
   const details = useParkingDetails(parkingId);
   const location = useUserLocation();
   const now = useNow();
+  const { preferences } = useTheme();
   const showToast = useToast();
   const toggleVote = useToggleVote();
   const report = useReportAvailability();
   const session = useSession();
-  const [sheet, setSheet] = useState<'report' | 'directions' | null>(null);
+  const [sheet, setSheet] = useState<'report' | null>(null);
   const [problemTarget, setProblemTarget] = useState<ProblemReportTarget | null>(null);
   const team = useTeamView(parkingId);
 
@@ -63,6 +70,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         : [],
     [getDirections, parking],
   );
+  const goThere = useGoThere(directions);
 
   if (details.isPending) {
     return (
@@ -109,6 +117,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const isOthers = (authorId: string) => me !== undefined && me !== authorId;
 
   const parkingTeam = team.viewOf({ kind: 'parking', id: parking.id });
+  const schedule = weeklySchedule(parking.freeConditions);
 
   const distance =
     location.data?.source === 'device'
@@ -160,18 +169,34 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
             )}
             {distance !== null && <span className={styles.tag}>à {formatDistance(distance)}</span>}
             <span className={styles.tag}>{PARKING_KIND_LABELS[parking.kind]}</span>
-            <span className={styles.tag}>{PRICING_LABELS[parking.freeConditions.pricing]}</span>
           </div>
-          {parking.freeConditions.pricing === 'partial' && (
-            <p className={styles.freeConditions}>
-              {summarizeFreeConditions(parking.freeConditions)}
-            </p>
-          )}
           <p className={styles.meta}>
             {parking.totalSpots} place{parking.totalSpots > 1 ? 's' : ''} au total · ajouté par{' '}
             {parking.addedBy.username}
           </p>
         </header>
+
+        <section className={styles.card} aria-labelledby="free-title">
+          <h2 id="free-title" className={styles.cardTitle}>
+            Gratuité
+          </h2>
+          <FreeNow
+            conditions={parking.freeConditions}
+            now={now}
+            schema={preferences.freeSchema}
+            size="large"
+          />
+          {schedule.length > 0 && (
+            <ul className={styles.week} aria-label="Horaires gratuits">
+              {schedule.map((line) => (
+                <li key={line.days} className={styles.weekLine}>
+                  <span className={styles.weekDays}>{line.days}</span>
+                  <span>{line.hours}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {parking.verification && <VerificationBanner verification={parking.verification} />}
         {parkingTeam && <ParkingTeamBar view={parkingTeam} />}
@@ -262,11 +287,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
       </div>
 
       <footer className={styles.footer}>
-        <Button
-          block
-          icon={<NavigateIcon width={20} height={20} />}
-          onClick={() => setSheet('directions')}
-        >
+        <Button block icon={<NavigateIcon width={20} height={20} />} onClick={goThere.go}>
           Y aller
         </Button>
       </footer>
@@ -281,11 +302,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
       />
       <ProblemReportSheet target={problemTarget} onClose={() => setProblemTarget(null)} />
       {team.sheet}
-      <DirectionsSheet
-        open={sheet === 'directions'}
-        links={directions}
-        onClose={() => setSheet(null)}
-      />
+      <DirectionsSheet open={goThere.sheetOpen} links={directions} onClose={goThere.closeSheet} />
     </main>
   );
 }

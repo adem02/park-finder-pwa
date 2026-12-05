@@ -43,7 +43,7 @@
   justify-items: center;
   gap: var(--space-sm);
   height: 200px;
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
   font: var(--text-caption);
   background: color-mix(in srgb, var(--color-primary) 6%, var(--color-background));
 }
@@ -89,7 +89,7 @@
 }
 
 .verified {
-  color: var(--color-success);
+  color: var(--color-free-text);
   border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-surface));
 }
 
@@ -234,7 +234,7 @@
 }
 
 .deleteError {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .slide {
@@ -286,7 +286,7 @@
 
 .photoError {
   margin: 0;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font: var(--text-caption);
 }
 
@@ -333,11 +333,23 @@
 }
 
 /* Conditions d'un lieu partiellement gratuit, sous les badges. */
-.freeConditions {
-  margin: 0;
-  padding: var(--space-xs) var(--space-sm);
-  border-left: 3px solid var(--color-warning);
-  border-radius: var(--radius-sm);
-  font: var(--text-caption);
-  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+
+/* Horaires gratuits de la semaine, une ligne par groupe de jours. */
+.week {
+  display: grid;
+  gap: var(--space-xs);
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekLine {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: var(--space-sm);
+  font: var(--text-body);
+}
+
+.weekDays {
+  font-weight: 700;
 }
