@@ -42,7 +42,10 @@ describe('ListPage', () => {
 
     expect(await screen.findByText('2 parkings gratuits à 2 km')).toBeInTheDocument();
     expect(resultNames()).toEqual(['Parking Proche', 'Parking Lointain']);
-    expect(screen.getByRole('link', { name: /Parking Proche/ })).toHaveAttribute('href', '/parking/near');
+    expect(screen.getByRole('link', { name: /Parking Proche/ })).toHaveAttribute(
+      'href',
+      '/parking/near',
+    );
   });
 
   it('applique les filtres du panneau, puis retire un critère depuis sa pastille', async () => {
@@ -73,7 +76,9 @@ describe('ListPage', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Appliquer' }));
 
     await waitFor(() => expect(resultNames()).toEqual(['Parking Lointain', 'Parking Proche']));
-    expect(screen.getByRole('button', { name: 'Retirer le filtre Tri : popularité' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Retirer le filtre Tri : popularité' }),
+    ).toBeInTheDocument();
   });
 
   it('« Réinitialiser » remet le brouillon aux valeurs par défaut sans appliquer', async () => {
@@ -90,10 +95,37 @@ describe('ListPage', () => {
     expect(screen.getByText('3 parkings gratuits à 5 km')).toBeInTheDocument();
   });
 
+  it('par défaut, ne montre que les lieux totalement gratuits et propose d’inclure ceux sous conditions', async () => {
+    const partial = aRecord({
+      id: 'partial',
+      name: 'Parking Sous conditions',
+      coordinates: north(200),
+      freeConditions: {
+        pricing: 'partial',
+        freeFirstMinutes: 30,
+        maxStayMinutes: null,
+        discRequired: false,
+        freeWindows: [],
+      },
+    });
+    const { container } = createTestContainer([partial]);
+    renderInApp(<ListWithFilters initial={ParkingFilters.DEFAULT} />, container);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Aucun parking trouvé' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Inclure les gratuits sous conditions' }));
+
+    expect(await screen.findByText('1 parking gratuit à 2 km')).toBeInTheDocument();
+    expect(resultNames()).toEqual(['Parking Sous conditions']);
+  });
+
   it('sans résultat, propose de retirer les filtres ou d’élargir le rayon', async () => {
     renderList(filtersWith({ radiusMeters: 2000, minSpots: 50 }));
 
-    expect(await screen.findByRole('heading', { name: 'Aucun parking trouvé' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Aucun parking trouvé' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retirer les filtres' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Élargir à 5 km' }));

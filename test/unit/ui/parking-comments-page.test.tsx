@@ -10,12 +10,18 @@ afterEach(cleanup);
 describe('ParkingCommentsPage', () => {
   it('liste les commentaires et publie un nouveau commentaire en tête', async () => {
     const { container, store } = createTestContainer([
-      aRecord({ id: 'p1', name: 'Parking Erlon', comments: [aComment({ content: 'Ancien avis.' })] }),
+      aRecord({
+        id: 'p1',
+        name: 'Parking Erlon',
+        comments: [aComment({ content: 'Ancien avis.' })],
+      }),
     ]);
     renderInApp(<ParkingCommentsPage parkingId="p1" />, container);
 
     expect(await screen.findByText('Ancien avis.')).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Commentaires · Parking Erlon' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Commentaires · Parking Erlon' }),
+    ).toBeInTheDocument();
 
     const publish = screen.getByRole('button', { name: 'Publier' });
     expect(publish).toBeDisabled();
@@ -26,7 +32,9 @@ describe('ParkingCommentsPage', () => {
     fireEvent.click(publish);
 
     expect(await screen.findByText('Plein le samedi matin.')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Votre commentaire' })).toHaveValue(''));
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Votre commentaire' })).toHaveValue(''),
+    );
     expect(store.find('p1')?.comments[0]?.content).toBe('Plein le samedi matin.');
   });
 

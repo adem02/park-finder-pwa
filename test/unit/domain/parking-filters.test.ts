@@ -6,12 +6,13 @@ import { ParkingScore } from '@domain/vote/parking-score';
 import { NOW, aParking, filtersWith, minutesAgo } from '../../support/parking.builder';
 
 describe('ParkingFilters', () => {
-  it('a pour défaut 2 km, tous les parkings, tri par distance', () => {
+  it('a pour défaut 2 km, les parkings totalement gratuits, tri par distance', () => {
     expect(ParkingFilters.DEFAULT.toSnapshot()).toEqual({
       radiusMeters: 2000,
       minSpots: 0,
       availableOnly: false,
       verifiedOnly: false,
+      pricing: 'free',
       sort: 'distance',
     });
     expect(ParkingFilters.DEFAULT.activeCount()).toBe(0);
@@ -56,6 +57,30 @@ describe('ParkingFilters', () => {
       expect(filters.matches(unknown, NOW)).toBe(false);
     });
 
+    it('la gratuité garde les lieux totalement gratuits ou ceux sous conditions, et retire des résultats', () => {
+      const free = aParking();
+      const partial = aParking({
+        freeConditions: {
+          pricing: 'partial',
+          freeFirstMinutes: 30,
+          maxStayMinutes: null,
+          discRequired: false,
+          freeWindows: [],
+        },
+      });
+
+      expect(ParkingFilters.DEFAULT.matches(free, NOW)).toBe(true);
+      expect(ParkingFilters.DEFAULT.matches(partial, NOW)).toBe(false);
+      expect(filtersWith({ pricing: 'all' }).matches(partial, NOW)).toBe(true);
+      expect(filtersWith({ pricing: 'partial' }).matches(partial, NOW)).toBe(true);
+      expect(filtersWith({ pricing: 'partial' }).matches(free, NOW)).toBe(false);
+      // « Toutes » élargit le défaut ; seul « sous conditions » retire des lieux.
+      expect(filtersWith({ pricing: 'all' }).restrictsResults()).toBe(false);
+      expect(filtersWith({ pricing: 'partial' }).restrictsResults()).toBe(true);
+      expect(filtersWith({ pricing: 'all' }).reset('pricing').pricing).toBe('free');
+      expect(ParkingFilters.DEFAULT.withPricing('all').pricing).toBe('all');
+    });
+
     it('« vérifiés uniquement » exige un score net > 10', () => {
       const filters = filtersWith({ verifiedOnly: true });
 
@@ -65,11 +90,28 @@ describe('ParkingFilters', () => {
   });
 
   describe('tri', () => {
-    const near = aParking({ id: 'near', distanceMeters: 100, createdAt: new Date('2026-01-01'), score: ParkingScore.of(1, 0) });
-    const mid = aParking({ id: 'mid', distanceMeters: 300, createdAt: new Date('2026-09-01'), score: ParkingScore.of(9, 0) });
-    const far = aParking({ id: 'far', distanceMeters: 900, createdAt: new Date('2026-05-01'), score: ParkingScore.of(4, 0) });
+    const near = aParking({
+      id: 'near',
+      distanceMeters: 100,
+      createdAt: new Date('2026-01-01'),
+      score: ParkingScore.of(1, 0),
+    });
+    const mid = aParking({
+      id: 'mid',
+      distanceMeters: 300,
+      createdAt: new Date('2026-09-01'),
+      score: ParkingScore.of(9, 0),
+    });
+    const far = aParking({
+      id: 'far',
+      distanceMeters: 900,
+      createdAt: new Date('2026-05-01'),
+      score: ParkingScore.of(4, 0),
+    });
     const ids = (sort: 'distance' | 'recent' | 'popularity') =>
-      filtersWith({ sort }).sortParkings([far, near, mid]).map((p) => p.id);
+      filtersWith({ sort })
+        .sortParkings([far, near, mid])
+        .map((p) => p.id);
 
     it('par distance, ajout le plus récent ou score net', () => {
       expect(ids('distance')).toEqual(['near', 'mid', 'far']);
@@ -81,7 +123,11 @@ describe('ParkingFilters', () => {
       const a = aParking({ id: 'a', score: ParkingScore.of(2, 0) });
       const b = aParking({ id: 'b', score: ParkingScore.of(2, 0) });
 
-      expect(filtersWith({ sort: 'popularity' }).sortParkings([a, b]).map((p) => p.id)).toEqual(['a', 'b']);
+      expect(
+        filtersWith({ sort: 'popularity' })
+          .sortParkings([a, b])
+          .map((p) => p.id),
+      ).toEqual(['a', 'b']);
     });
   });
 

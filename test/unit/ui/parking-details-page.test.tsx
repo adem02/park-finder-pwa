@@ -28,7 +28,9 @@ describe('ParkingDetailsPage (vrais use cases, store en mémoire)', () => {
       }),
     );
 
-    expect(await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Vérifié')).toBeInTheDocument();
     expect(screen.getByText(/12 places libres/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Parking fiable, 11 votes/ })).toBeInTheDocument();
@@ -83,7 +85,9 @@ describe('ParkingDetailsPage (vrais use cases, store en mémoire)', () => {
 
 describe('Suppression du parking par son auteur', () => {
   it('l’auteur supprime son parking après confirmation', async () => {
-    const { store } = renderDetails(aRecord({ id: 'p1', addedBy: DEMO_USER, upvotes: 0, downvotes: 0 }));
+    const { store } = renderDetails(
+      aRecord({ id: 'p1', addedBy: DEMO_USER, upvotes: 0, downvotes: 0 }),
+    );
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer ce parking' }));
     const sheet = await screen.findByRole('dialog', { name: 'Supprimer ce parking ?' });
@@ -94,20 +98,26 @@ describe('Suppression du parking par son auteur', () => {
   });
 
   it('explique le refus quand d’autres y ont déjà contribué', async () => {
-    const { store } = renderDetails(aRecord({ id: 'p1', addedBy: DEMO_USER, upvotes: 3, downvotes: 0 }));
+    const { store } = renderDetails(
+      aRecord({ id: 'p1', addedBy: DEMO_USER, upvotes: 3, downvotes: 0 }),
+    );
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer ce parking' }));
     const sheet = await screen.findByRole('dialog', { name: 'Supprimer ce parking ?' });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Supprimer le parking' }));
 
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent(/appartient désormais à la communauté/);
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+      /appartient désormais à la communauté/,
+    );
     expect(store.find('p1')).toBeDefined();
   });
 
   it('n’est pas proposée sur le parking de quelqu’un d’autre', async () => {
     renderDetails(aRecord({ id: 'p1', name: 'Parking Erlon' }));
 
-    expect(await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Supprimer ce parking' })).not.toBeInTheDocument();
   });
 });
@@ -141,10 +151,16 @@ describe('Photos d’un parking existant', () => {
 
   it('ne propose de retirer que ses propres photos, et plus d’ajout à 3 photos', async () => {
     renderDetails(
-      aRecord({ id: 'p1', name: 'Parking Erlon', photos: ['https://cdn/a.jpg', 'https://cdn/b.jpg', 'https://cdn/c.jpg'] }),
+      aRecord({
+        id: 'p1',
+        name: 'Parking Erlon',
+        photos: ['https://cdn/a.jpg', 'https://cdn/b.jpg', 'https://cdn/c.jpg'],
+      }),
     );
 
-    expect(await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Parking Erlon', level: 1 }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retirer ma photo' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Ajouter des photos')).not.toBeInTheDocument();
   });

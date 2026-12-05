@@ -59,7 +59,9 @@ describe('InMemoryCommentGateway', () => {
   });
 
   it('publie en tête de liste, signé par l’utilisateur de la démo', async () => {
-    const store = new InMemoryParkingStore([aRecord({ id: 'p1', comments: [aComment({ id: 'old' })] })]);
+    const store = new InMemoryParkingStore([
+      aRecord({ id: 'p1', comments: [aComment({ id: 'old' })] }),
+    ]);
     const gateway = new InMemoryCommentGateway(store, clock);
     const content = CommentContent.create('Nouveau commentaire');
     if (!content.ok) throw content.error;
@@ -75,7 +77,10 @@ describe('InMemoryCommentGateway', () => {
 
 describe('UniversalDirections', () => {
   it('propose Google Maps et Waze, avec les coordonnées de la destination', () => {
-    const links = new UniversalDirections('Mozilla/5.0 (Linux; Android 14)').linksTo(ERLON, 'Erlon');
+    const links = new UniversalDirections('Mozilla/5.0 (Linux; Android 14)').linksTo(
+      ERLON,
+      'Erlon',
+    );
 
     expect(links.map((link) => link.app)).toEqual(['google-maps', 'waze']);
     expect(links[0]?.url).toContain('destination=49.2577,4.0287');
@@ -83,7 +88,10 @@ describe('UniversalDirections', () => {
   });
 
   it('ajoute Plans en premier sur iPhone', () => {
-    const links = new UniversalDirections('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)').linksTo(ERLON, 'Parc Erlon');
+    const links = new UniversalDirections('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)').linksTo(
+      ERLON,
+      'Parc Erlon',
+    );
 
     expect(links[0]?.app).toBe('apple-plans');
     expect(links[0]?.url).toContain('q=Parc%20Erlon');

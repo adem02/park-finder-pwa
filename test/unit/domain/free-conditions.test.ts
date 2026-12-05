@@ -78,7 +78,11 @@ describe('Gratuité partielle : ce qui empêche d’envoyer', () => {
     ['aucune condition', partial({}), 'no-condition'],
     ['3 minutes gratuites', partial({ freeFirstMinutes: 3 }), 'first-minutes-out-of-range'],
     ['une durée de 10 min', partial({ maxStayMinutes: 10 }), 'max-stay-out-of-range'],
-    ['un disque sans durée', partial({ freeFirstMinutes: 30, discRequired: true }), 'disc-without-max-stay'],
+    [
+      'un disque sans durée',
+      partial({ freeFirstMinutes: 30, discRequired: true }),
+      'disc-without-max-stay',
+    ],
     [
       'un créneau sans jour',
       partial({ freeWindows: [{ days: [], from: '12:00', to: '14:00' }] }),
@@ -99,8 +103,8 @@ describe('Gratuité partielle : ce qui empêche d’envoyer', () => {
         partial({ freeWindows: [{ days: ['su', 'mo'], from: '12:00', to: '14:00' }] }),
       ).freeWindows[0]?.days,
     ).toEqual(['mo', 'su']);
-    expect(
-      normalizeFreeConditions({ ...TOTALLY_FREE, freeFirstMinutes: 30 }),
-    ).toEqual(TOTALLY_FREE);
+    expect(normalizeFreeConditions({ ...TOTALLY_FREE, freeFirstMinutes: 30 })).toEqual(
+      TOTALLY_FREE,
+    );
   });
 });

@@ -104,7 +104,9 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 
     await waitFor(() =>
-      expect(queryClient.getQueryData<CurrentUserSnapshot>(sessionKeys.current)?.username).toBe('camille'),
+      expect(queryClient.getQueryData<CurrentUserSnapshot>(sessionKeys.current)?.username).toBe(
+        'camille',
+      ),
     );
   });
 });

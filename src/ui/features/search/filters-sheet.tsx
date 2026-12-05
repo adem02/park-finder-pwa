@@ -4,7 +4,7 @@ import { Button } from '../../components/button';
 import { ChoiceChips } from '../../components/choice-chips';
 import { Sheet } from '../../components/sheet';
 import { Switch } from '../../components/switch';
-import { MIN_SPOTS_CHOICES, RADIUS_CHOICES, SORT_CHOICES } from './filter-labels';
+import { MIN_SPOTS_CHOICES, PRICING_CHOICES, RADIUS_CHOICES, SORT_CHOICES } from './filter-labels';
 import styles from './search.module.css';
 
 interface FiltersSheetProps {
@@ -40,7 +40,8 @@ function FiltersForm({
   onApply: (draft: ParkingFiltersSnapshot) => void;
 }) {
   const [draft, setDraft] = useState(initial);
-  const change = (changes: Partial<ParkingFiltersSnapshot>) => setDraft((d) => ({ ...d, ...changes }));
+  const change = (changes: Partial<ParkingFiltersSnapshot>) =>
+    setDraft((d) => ({ ...d, ...changes }));
 
   return (
     <form
@@ -55,6 +56,12 @@ function FiltersForm({
         options={RADIUS_CHOICES}
         value={draft.radiusMeters}
         onChange={(radiusMeters) => change({ radiusMeters })}
+      />
+      <ChoiceChips
+        legend="Gratuité"
+        options={PRICING_CHOICES}
+        value={draft.pricing}
+        onChange={(pricing) => change({ pricing })}
       />
       <ChoiceChips
         legend="Places au total"

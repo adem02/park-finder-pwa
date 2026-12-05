@@ -29,15 +29,19 @@ describe('LoginCredentials', () => {
 
 describe('Registration', () => {
   it('reprend les règles de l’API', () => {
-    expect(Registration.create({ email: 'a@b.fr', username: 'camille', password: 'Secret1!' }).ok).toBe(
-      true,
-    );
-    expect(problemsOf(Registration.create({ email: 'a@b.fr', username: 'ab', password: 'secret' }))).toEqual({
+    expect(
+      Registration.create({ email: 'a@b.fr', username: 'camille', password: 'Secret1!' }).ok,
+    ).toBe(true);
+    expect(
+      problemsOf(Registration.create({ email: 'a@b.fr', username: 'ab', password: 'secret' })),
+    ).toEqual({
       username: 'too-short',
       password: 'weak',
     });
     expect(
-      problemsOf(Registration.create({ email: 'a@b.fr', username: 'x'.repeat(51), password: 'Ab1!' })),
+      problemsOf(
+        Registration.create({ email: 'a@b.fr', username: 'x'.repeat(51), password: 'Ab1!' }),
+      ),
     ).toEqual({ username: 'too-long', password: 'too-short' });
   });
 });

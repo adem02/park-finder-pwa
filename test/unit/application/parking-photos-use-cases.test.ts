@@ -27,7 +27,10 @@ describe('AddParkingPhotos', () => {
     const { gateway: parkings, addPhotos } = gateway(ok(undefined));
     const parking = someParkingDetails({ photos: [photo('a')] });
 
-    const result = await new AddParkingPhotos(parkings).execute(parking, [prepared('b'), prepared('c')]);
+    const result = await new AddParkingPhotos(parkings).execute(parking, [
+      prepared('b'),
+      prepared('c'),
+    ]);
 
     expect(result.ok).toBe(true);
     expect(addPhotos).toHaveBeenCalledWith(parking.id, [prepared('b'), prepared('c')]);
@@ -37,7 +40,10 @@ describe('AddParkingPhotos', () => {
     const { gateway: parkings, addPhotos } = gateway(ok(undefined));
     const parking = someParkingDetails({ photos: [photo('a'), photo('b')] });
 
-    const result = await new AddParkingPhotos(parkings).execute(parking, [prepared('c'), prepared('d')]);
+    const result = await new AddParkingPhotos(parkings).execute(parking, [
+      prepared('c'),
+      prepared('d'),
+    ]);
 
     expect(!result.ok && result.error).toBeInstanceOf(ParkingPhotosFullError);
     expect(addPhotos).not.toHaveBeenCalled();
@@ -48,9 +54,10 @@ describe('AddParkingPhotos', () => {
       err(new ConflictError('full', API_ERROR_CODES.parkingPhotosFull)),
     );
 
-    const result = await new AddParkingPhotos(parkings).execute(someParkingDetails({ photos: [] }), [
-      prepared('a'),
-    ]);
+    const result = await new AddParkingPhotos(parkings).execute(
+      someParkingDetails({ photos: [] }),
+      [prepared('a')],
+    );
 
     expect(!result.ok && result.error).toBeInstanceOf(ParkingPhotosFullError);
   });

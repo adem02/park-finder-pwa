@@ -12,7 +12,10 @@ import { NetworkError } from '@application/errors/gateway.errors';
 import type { AuthGateway } from '@application/ports/auth.gateway';
 import { InvalidCredentialsInputError } from '@domain/auth/credentials';
 import { err } from '@domain/shared/result';
-import { DEMO_ACCOUNT, InMemoryAuthGateway } from '@infrastructure/in-memory/in-memory-auth.gateway';
+import {
+  DEMO_ACCOUNT,
+  InMemoryAuthGateway,
+} from '@infrastructure/in-memory/in-memory-auth.gateway';
 
 const signedOut = () => new InMemoryAuthGateway({ signedIn: false });
 
@@ -27,16 +30,24 @@ describe('Login', () => {
   });
 
   it('traduit le refus du serveur en WrongCredentialsError', async () => {
-    const result = await new Login(signedOut()).execute({ email: DEMO_ACCOUNT.email, password: 'Faux123!' });
+    const result = await new Login(signedOut()).execute({
+      email: DEMO_ACCOUNT.email,
+      password: 'Faux123!',
+    });
 
     expect(!result.ok && result.error).toBeInstanceOf(WrongCredentialsError);
   });
 
   it('n’appelle pas le serveur si le formulaire est invalide', async () => {
     let called = false;
-    const auth = { login: () => ((called = true), Promise.resolve(err(new NetworkError('offline')))) };
+    const auth = {
+      login: () => ((called = true), Promise.resolve(err(new NetworkError('offline')))),
+    };
 
-    const result = await new Login(auth as unknown as AuthGateway).execute({ email: 'nope', password: '' });
+    const result = await new Login(auth as unknown as AuthGateway).execute({
+      email: 'nope',
+      password: '',
+    });
 
     expect(!result.ok && result.error).toBeInstanceOf(InvalidCredentialsInputError);
     expect(called).toBe(false);

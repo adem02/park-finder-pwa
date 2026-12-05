@@ -20,7 +20,12 @@ const json = (body: unknown, status = 200) =>
 function fakeApi({ refreshAllowed = true, refreshWithUser = false } = {}) {
   let validToken = 'token-0';
   let issued = 0;
-  const calls: { method: string; path: string; authorization: string | null; credentials?: string }[] = [];
+  const calls: {
+    method: string;
+    path: string;
+    authorization: string | null;
+    credentials?: string;
+  }[] = [];
 
   const fetchFn = vi.fn<typeof fetch>((input, init) => {
     const url = new URL(input as string);
@@ -33,19 +38,23 @@ function fakeApi({ refreshAllowed = true, refreshWithUser = false } = {}) {
     };
     calls.push(call);
 
-    if (call.path === '/auth/login') return Promise.resolve(json({ user: USER, accessToken: validToken }, 201));
+    if (call.path === '/auth/login')
+      return Promise.resolve(json({ user: USER, accessToken: validToken }, 201));
     if (call.path === '/auth/refresh') {
       if (!refreshAllowed) return Promise.resolve(json({ message: 'Invalid' }, 401));
       issued += 1;
       validToken = `token-${issued}`;
       return Promise.resolve(
-        json(refreshWithUser ? { accessToken: validToken, user: USER } : { accessToken: validToken }),
+        json(
+          refreshWithUser ? { accessToken: validToken, user: USER } : { accessToken: validToken },
+        ),
       );
     }
     if (call.path === '/auth/logout') return Promise.resolve(new Response(null, { status: 204 }));
     const authorized = call.authorization === `Bearer ${validToken}`;
     if (!authorized) return Promise.resolve(json({ message: 'Unauthorized' }, 401));
-    if (call.path === '/users/me' && call.method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
+    if (call.path === '/users/me' && call.method === 'DELETE')
+      return Promise.resolve(new Response(null, { status: 204 }));
     if (call.path === '/users/me') return Promise.resolve(json({ user: USER, stats: {} }));
     return Promise.resolve(json({ parkings: [] }));
   });
@@ -63,7 +72,10 @@ function fakeApi({ refreshAllowed = true, refreshWithUser = false } = {}) {
 const noLocks: LockRunner = (_name, task) => task();
 
 const setup = (api: ReturnType<typeof fakeApi>) => {
-  const session = new HttpSession({ baseUrl: BASE, fetchFn: api.fetchFn, isOnline: () => true }, noLocks);
+  const session = new HttpSession(
+    { baseUrl: BASE, fetchFn: api.fetchFn, isOnline: () => true },
+    noLocks,
+  );
   return { session, auth: new HttpAuthGateway(session) };
 };
 
@@ -132,7 +144,9 @@ describe('HttpSession + HttpAuthGateway', () => {
   });
 
   it('un 401 sur /auth/login ne déclenche pas de renouvellement', async () => {
-    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(json({ message: 'Wrong email or password' }, 401));
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(json({ message: 'Wrong email or password' }, 401));
     const session = new HttpSession({ baseUrl: BASE, fetchFn, isOnline: () => true }, noLocks);
 
     const result = await new HttpAuthGateway(session).login(credentials());
@@ -203,7 +217,9 @@ describe('HttpSession + HttpAuthGateway', () => {
       const path = new URL(input as string).pathname;
       if (path === '/auth/refresh') {
         refreshes += 1;
-        return Promise.resolve(refreshes === 1 ? json({ message: 'starting' }, 503) : json({ accessToken: 'token-1' }));
+        return Promise.resolve(
+          refreshes === 1 ? json({ message: 'starting' }, 503) : json({ accessToken: 'token-1' }),
+        );
       }
       return Promise.resolve(json({ user: USER, stats: {} }));
     });
@@ -218,7 +234,10 @@ describe('HttpSession + HttpAuthGateway', () => {
 
   it('ne retente pas un refus de session (401)', async () => {
     const api = fakeApi({ refreshAllowed: false });
-    const session = new HttpSession({ baseUrl: BASE, fetchFn: api.fetchFn, isOnline: () => true }, noLocks);
+    const session = new HttpSession(
+      { baseUrl: BASE, fetchFn: api.fetchFn, isOnline: () => true },
+      noLocks,
+    );
     const auth = new HttpAuthGateway(session, () => Promise.resolve());
 
     const user = await auth.resume();
@@ -230,7 +249,10 @@ describe('HttpSession + HttpAuthGateway', () => {
 
 describe('Un seul /users/me au démarrage (audit Slow 4G, lot 1)', () => {
   const setupWithCache = (api: ReturnType<typeof fakeApi>, now = () => 0) => {
-    const session = new HttpSession({ baseUrl: BASE, fetchFn: api.fetchFn, isOnline: () => true }, noLocks);
+    const session = new HttpSession(
+      { baseUrl: BASE, fetchFn: api.fetchFn, isOnline: () => true },
+      noLocks,
+    );
     const cache = new StartupProfileCache(now);
     return {
       auth: new HttpAuthGateway(session, undefined, cache),

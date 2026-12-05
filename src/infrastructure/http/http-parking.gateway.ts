@@ -33,6 +33,7 @@ export class HttpParkingGateway implements ParkingGateway {
         minSpots: filters.minSpots > 0 ? filters.minSpots : undefined,
         availableOnly: filters.availableOnly || undefined,
         verifiedOnly: filters.verifiedOnly || undefined,
+        pricing: filters.pricing === 'all' ? undefined : filters.pricing,
         sort: filters.sort,
       },
       signal,
