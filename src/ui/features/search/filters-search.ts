@@ -2,6 +2,8 @@ import { SEARCH_RADIUS_VALUES } from '@domain/geo/search-radius';
 import {
   ParkingFilters,
   isParkingSort,
+  isPricingFilter,
+  type PricingFilter,
   type ParkingFiltersInput,
   type ParkingSort,
 } from '@domain/search/parking-filters';
@@ -15,6 +17,7 @@ export interface FiltersSearch {
   readonly minSpots?: number;
   readonly available?: true;
   readonly verified?: true;
+  readonly pricing?: Exclude<PricingFilter, 'free'>;
   readonly sort?: Exclude<ParkingSort, 'distance'>;
 }
 
@@ -43,6 +46,7 @@ export function validateFiltersSearch(raw: Record<string, unknown>): FiltersSear
     ...(minSpots !== undefined && Number.isInteger(minSpots) && minSpots > 0 ? { minSpots } : {}),
     ...(isTrue(raw.available) ? { available: true as const } : {}),
     ...(isTrue(raw.verified) ? { verified: true as const } : {}),
+    ...(isPricingFilter(raw.pricing) && raw.pricing !== 'free' ? { pricing: raw.pricing } : {}),
     ...(isParkingSort(raw.sort) && raw.sort !== 'distance' ? { sort: raw.sort } : {}),
   };
 }
@@ -52,6 +56,7 @@ export const toFiltersInput = (search: FiltersSearch): ParkingFiltersInput => ({
   minSpots: search.minSpots,
   availableOnly: search.available,
   verifiedOnly: search.verified,
+  pricing: search.pricing,
   sort: search.sort,
 });
 
@@ -67,5 +72,6 @@ export const toFiltersSearch = (filters: ParkingFilters): FiltersSearch =>
     minSpots: filters.minSpots,
     available: filters.availableOnly,
     verified: filters.verifiedOnly,
+    pricing: filters.pricing,
     sort: filters.sort,
   });

@@ -10,6 +10,7 @@ const NEIGHBOURS = ParkingFilters.fromSnapshot({
   minSpots: 0,
   availableOnly: false,
   verifiedOnly: false,
+  pricing: 'all',
   sort: 'distance',
 });
 

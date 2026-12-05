@@ -10,9 +10,13 @@ interface ListEmptyStateProps {
   onFiltersChange: (filters: ParkingFilters) => void;
 }
 
-/** Aucun résultat : propose de retirer les critères restrictifs et/ou d'élargir le rayon. */
+/**
+ * Aucun résultat : propose de retirer les critères restrictifs, d'inclure les gratuits sous conditions
+ * (exclus par défaut) et/ou d'élargir le rayon.
+ */
 export function ListEmptyState({ filters, onFiltersChange }: ListEmptyStateProps) {
   const restricted = filters.restrictsResults();
+  const onlyTotallyFree = filters.pricing === 'free';
   const wider = filters.widerRadius();
   const radius = formatDistance(filters.radius.meters);
   const titleId = useId();
@@ -26,17 +30,30 @@ export function ListEmptyState({ filters, onFiltersChange }: ListEmptyStateProps
       <p className={styles.emptyText}>
         {restricted
           ? `Aucun parking gratuit ne correspond à vos filtres dans un rayon de ${radius}.`
-          : `Aucun parking gratuit n’est encore référencé dans un rayon de ${radius}.`}
+          : onlyTotallyFree
+            ? `Aucun parking totalement gratuit n’est encore référencé dans un rayon de ${radius}.`
+            : `Aucun parking gratuit n’est encore référencé dans un rayon de ${radius}.`}
       </p>
       <div className={styles.emptyActions}>
         {restricted && (
           <Button
             variant="secondary"
             onClick={() =>
-              onFiltersChange(filters.reset('minSpots').reset('availableOnly').reset('verifiedOnly'))
+              onFiltersChange(
+                filters
+                  .reset('minSpots')
+                  .reset('availableOnly')
+                  .reset('verifiedOnly')
+                  .reset('pricing'),
+              )
             }
           >
             Retirer les filtres
+          </Button>
+        )}
+        {onlyTotallyFree && (
+          <Button variant="secondary" onClick={() => onFiltersChange(filters.withPricing('all'))}>
+            Inclure les gratuits sous conditions
           </Button>
         )}
         {wider && (

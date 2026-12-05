@@ -26,7 +26,10 @@ describe('FindNearbyParkings', () => {
   it('cherche autour du centre avec le rayon par défaut (2 km)', async () => {
     const { gateway, findNearby } = gatewayReturning(ok([aParking()]));
 
-    const result = await new FindNearbyParkings(gateway).execute({ latitude: 49.25, longitude: 4.03 });
+    const result = await new FindNearbyParkings(gateway).execute({
+      latitude: 49.25,
+      longitude: 4.03,
+    });
 
     expect(result.ok && result.value).toHaveLength(1);
     const [query] = findNearby.mock.calls[0] ?? [];
@@ -36,6 +39,7 @@ describe('FindNearbyParkings', () => {
       minSpots: 0,
       availableOnly: false,
       verifiedOnly: false,
+      pricing: 'free',
       sort: 'distance',
     });
   });
@@ -82,7 +86,10 @@ describe('FindNearbyParkings', () => {
   it('refuse des coordonnées invalides sans appeler le gateway', async () => {
     const { gateway, findNearby } = gatewayReturning(ok([]));
 
-    const result = await new FindNearbyParkings(gateway).execute({ latitude: 120, longitude: 4.03 });
+    const result = await new FindNearbyParkings(gateway).execute({
+      latitude: 120,
+      longitude: 4.03,
+    });
 
     expect(!result.ok && result.error).toBeInstanceOf(InvalidCoordinatesError);
     expect(findNearby).not.toHaveBeenCalled();
@@ -104,7 +111,10 @@ describe('FindNearbyParkings', () => {
   it('remonte les erreurs du gateway telles quelles', async () => {
     const { gateway } = gatewayReturning(err(new NetworkError('offline')));
 
-    const result = await new FindNearbyParkings(gateway).execute({ latitude: 49.25, longitude: 4.03 });
+    const result = await new FindNearbyParkings(gateway).execute({
+      latitude: 49.25,
+      longitude: 4.03,
+    });
 
     expect(!result.ok && result.error).toBeInstanceOf(NetworkError);
   });

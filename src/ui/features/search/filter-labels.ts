@@ -2,7 +2,9 @@ import { SEARCH_RADIUS_VALUES, type SearchRadiusMeters } from '@domain/geo/searc
 import {
   MIN_SPOTS_OPTIONS,
   PARKING_SORT_VALUES,
+  PRICING_FILTER_VALUES,
   type ParkingCriterion,
+  type PricingFilter,
   type ParkingFilters,
   type ParkingSort,
 } from '@domain/search/parking-filters';
@@ -24,6 +26,19 @@ export const MIN_SPOTS_CHOICES: readonly Choice<number>[] = MIN_SPOTS_OPTIONS.ma
   label: value === 0 ? 'Tous' : `${value}+`,
 }));
 
+const PRICING_LABELS: Record<PricingFilter, string> = {
+  all: 'Toutes',
+  free: 'Totalement gratuit',
+  partial: 'Sous conditions',
+};
+
+export const PRICING_CHOICES: readonly Choice<PricingFilter>[] = PRICING_FILTER_VALUES.map(
+  (value) => ({
+    value,
+    label: PRICING_LABELS[value],
+  }),
+);
+
 export const SORT_CHOICES: readonly Choice<ParkingSort>[] = PARKING_SORT_VALUES.map((value) => ({
   value,
   label: SORT_LABELS[value],
@@ -40,6 +55,12 @@ export function criterionLabel(criterion: ParkingCriterion, filters: ParkingFilt
       return 'Places dispo';
     case 'verifiedOnly':
       return 'Vérifiés';
+    case 'pricing':
+      return {
+        all: 'Gratuits sous conditions inclus',
+        partial: 'Sous conditions seulement',
+        free: 'Totalement gratuit',
+      }[filters.pricing];
     case 'sort':
       return `Tri : ${SORT_LABELS[filters.sort].toLowerCase()}`;
   }

@@ -47,14 +47,14 @@ const query = {
 };
 
 describe('HttpParkingGateway.findNearby', () => {
-  it('appelle GET /parkings avec lat, lng, radius et sort, sans les critères par défaut', async () => {
+  it('appelle GET /parkings avec lat, lng, radius, la gratuité par défaut et le tri, sans les autres critères par défaut', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ parkings: [] }));
 
     await createGateway(fetchFn).findNearby(query);
 
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(url).toBe(
-      'https://api.parkfinder.test/parkings?lat=49.25&lng=4.03&radius=2000&sort=distance',
+      'https://api.parkfinder.test/parkings?lat=49.25&lng=4.03&radius=2000&pricing=free&sort=distance',
     );
     expect(init?.method).toBe('GET');
   });
@@ -66,6 +66,7 @@ describe('HttpParkingGateway.findNearby', () => {
       minSpots: 20,
       availableOnly: true,
       verifiedOnly: true,
+      pricing: 'free',
       sort: 'popularity',
     });
     if (!filters.ok) throw filters.error;
@@ -80,6 +81,7 @@ describe('HttpParkingGateway.findNearby', () => {
       minSpots: '20',
       availableOnly: 'true',
       verifiedOnly: 'true',
+      pricing: 'free',
       sort: 'popularity',
     });
   });
