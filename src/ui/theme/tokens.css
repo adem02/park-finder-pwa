@@ -1,15 +1,42 @@
-/* Tokens du design system ParkFinder (parkfinder-design-system.md). Toute couleur passe par ici. */
+/*
+ * Jetons du design system. Toute couleur passe par ici.
+ * Deux thèmes (docs/specs/2026-12-05-fondations-design.md) : Soleil le jour (:root), Lune la nuit
+ * (:root[data-theme='lune']). Les couleurs doivent rester identiques à PALETTES dans colors.ts.
+ */
 :root {
-  --color-primary: #3b82f6;
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
-  --color-background: #f9fafb;
+  --color-primary: #1756c8;
+  --color-on-primary: #ffffff;
+  --color-primary-text: #1756c8;
+  --color-primary-surface: #e8effc;
+  --color-success: #12a150;
+  --color-free: #12a150;
+  --color-on-free: #ffffff;
+  --color-free-text: #0e7f3f;
+  --color-warning: #f2a900;
+  --color-warning-text: #8a5a00;
+  --color-warning-surface: #fff6db;
+  --color-danger: #d93025;
+  --color-on-danger: #ffffff;
+  --color-danger-text: #c5221f;
+  --color-danger-surface: rgb(217 48 37 / 0.1);
+  --color-background: #f3f5f8;
   --color-surface: #ffffff;
-  --color-text-primary: #111827;
-  --color-text-secondary: #6b7280;
-  --color-border: #e5e7eb;
-  --color-muted: #9ca3af;
+  --color-surface-2: #eef1f5;
+  --color-surface-floating: rgb(255 255 255 / 0.94);
+  --color-text-primary: #0e1b2e;
+  --color-text-secondary: #5b6678;
+  --color-border: #d5dbe3;
+  --color-line: rgb(14 27 46 / 0.08);
+  --color-muted: #8a94a6;
+  --color-unknown: #8a94a6;
+  --color-scrim: rgb(14 27 46 / 0.45);
+  --color-on-scrim: #ffffff;
+  --color-map-placeholder: #e7eaee;
+
+  --shadow-card: 0 1px 2px rgb(14 27 46 / 0.06);
+  --shadow-floating: 0 1px 2px rgb(14 27 46 / 0.06), 0 12px 32px -8px rgb(14 27 46 / 0.22);
+  --shadow-sheet: 0 -1px 2px rgb(14 27 46 / 0.06), 0 -12px 32px -8px rgb(14 27 46 / 0.22);
+  --shadow-primary: 0 8px 20px -6px rgb(23 86 200 / 0.55);
 
   --space-xs: 4px;
   --space-sm: 8px;
@@ -17,22 +44,26 @@
   --space-lg: 24px;
   --space-xl: 32px;
 
-  /* Polices système uniquement (DS §2). */
-  --font-family: system-ui, -apple-system, 'SF Pro Text', Roboto, 'Segoe UI', sans-serif;
-  --text-page-title: 600 22px / 1.25 var(--font-family);
-  --text-section-title: 600 18px / 1.3 var(--font-family);
-  --text-card-title: 500 16px / 1.35 var(--font-family);
-  --text-body: 400 14px / 1.45 var(--font-family);
-  --text-caption: 400 12px / 1.4 var(--font-family);
-  --text-badge: 500 11px / 1.2 var(--font-family);
+  /* Barlow, livrée avec l'app (main.tsx) ; Barlow Semi Condensed pour les gros chiffres. */
+  --font-family: 'Barlow', system-ui, -apple-system, 'SF Pro Text', Roboto, 'Segoe UI', sans-serif;
+  --font-figures: 'Barlow Semi Condensed', var(--font-family);
+  /* Taille du texte réglable (Normale, Grande, Très grande) : data-text-size sur <html>. */
+  --text-scale: 1;
+  --text-page-title: 700 calc(28px * var(--text-scale)) / 1.2 var(--font-family);
+  --text-section-title: 700 calc(24px * var(--text-scale)) / 1.25 var(--font-family);
+  --text-card-title: 700 calc(20px * var(--text-scale)) / 1.3 var(--font-family);
+  --text-body: 500 calc(17px * var(--text-scale)) / 1.45 var(--font-family);
+  --text-caption: 500 calc(15px * var(--text-scale)) / 1.4 var(--font-family);
+  --text-badge: 700 calc(15px * var(--text-scale)) / 1.2 var(--font-family);
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
   --radius-full: 999px;
-
-  --shadow-floating: 0 4px 16px rgb(17 24 39 / 0.14);
-  --shadow-sheet: 0 -4px 24px rgb(17 24 39 / 0.12);
+  /* Le panneau dans la bulle : conteneurs flottants très arrondis, plaques de signalisation vives. */
+  --radius-floating: 24px;
+  --radius-sheet: 28px;
+  --radius-plate: 6px;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -41,4 +72,49 @@
 
   /* Marge basse des panneaux posés en bas d’écran : la zone sûre, ou 0 au-dessus de la tab bar. */
   --bottom-inset: var(--safe-bottom);
+}
+
+html[data-text-size='grande'] {
+  --text-scale: 1.15;
+}
+
+html[data-text-size='tres-grande'] {
+  --text-scale: 1.3;
+}
+
+:root[data-theme='lune'] {
+  --color-primary: #4c8dff;
+  --color-on-primary: #0b1630;
+  --color-primary-text: #7faeff;
+  --color-primary-surface: rgb(76 141 255 / 0.22);
+  --color-success: #39ff88;
+  --color-free: #39ff88;
+  --color-on-free: #0b1630;
+  --color-free-text: #39ff88;
+  --color-warning: #ffc233;
+  --color-warning-text: #ffc233;
+  --color-warning-surface: rgb(255 194 51 / 0.14);
+  --color-danger: #ff5a5f;
+  --color-on-danger: #0b1630;
+  --color-danger-text: #ff8a8e;
+  --color-danger-surface: rgb(255 90 95 / 0.16);
+  --color-background: #101c36;
+  --color-surface: #1a2a4d;
+  --color-surface-2: #22355c;
+  --color-surface-floating: rgb(26 42 77 / 0.92);
+  --color-text-primary: #f4f7ff;
+  --color-text-secondary: #a9b6cf;
+  --color-border: #2c4170;
+  --color-line: rgb(160 185 255 / 0.14);
+  --color-muted: #7d8ba8;
+  --color-unknown: #7d8ba8;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-on-scrim: #ffffff;
+  --color-map-placeholder: #0c162d;
+
+  /* La nuit, l'ombre ne se voit pas : un liseré clair détache les surfaces. */
+  --shadow-card: 0 0 0 1px rgb(160 185 255 / 0.14);
+  --shadow-floating: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --shadow-sheet: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 -16px 40px -8px rgb(0 0 0 / 0.6);
+  --shadow-primary: 0 0 0 1px rgb(76 141 255 / 0.6), 0 0 28px rgb(76 141 255 / 0.45);
 }

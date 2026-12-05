@@ -59,7 +59,7 @@
   margin: 0;
   font: var(--text-caption);
   font-weight: 500;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .loading {
@@ -96,7 +96,7 @@
 .mapPlaceholder {
   position: absolute;
   inset: 0;
-  background: #e9eef2;
+  background: var(--color-map-placeholder);
 }
 
 /* Repère fixe au centre : c'est la carte qui bouge dessous. La pointe du P marque le point. */
@@ -127,7 +127,7 @@
 }
 
 .noticeWarning {
-  color: #92400e;
+  color: var(--color-warning-text);
   background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
 }
 
@@ -153,7 +153,7 @@
   margin: 0;
   font: var(--text-caption);
   font-weight: 500;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .stepIntro {
@@ -201,7 +201,7 @@
 }
 
 .photo[data-status='error'] .photoStatus {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .photoRemove {
@@ -210,8 +210,8 @@
   right: 4px;
   width: 32px;
   height: 32px;
-  color: var(--color-surface);
-  background: rgb(17 24 39 / 0.55);
+  color: var(--color-on-scrim);
+  background: var(--color-scrim);
 }
 
 .photoPicker,
@@ -276,7 +276,7 @@
   height: 88px;
   margin-bottom: var(--space-md);
   border-radius: var(--radius-full);
-  color: var(--color-surface);
+  color: var(--color-on-free);
   background: var(--color-success);
   animation: pop 400ms ease-out;
 }
@@ -291,7 +291,7 @@
   padding: 4px 14px;
   border-radius: var(--radius-full);
   font-weight: 700;
-  color: #92400e;
+  color: var(--color-warning-text);
   background: color-mix(in srgb, var(--color-warning) 20%, var(--color-surface));
 }
 
@@ -320,7 +320,7 @@
 }
 
 .primaryLink {
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background: var(--color-primary);
 }
 
@@ -424,7 +424,7 @@
 
 .day[aria-pressed='true'] {
   border-color: var(--color-primary);
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background: var(--color-primary);
 }
 

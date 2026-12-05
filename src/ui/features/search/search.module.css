@@ -28,7 +28,7 @@
   font: var(--text-badge);
   line-height: 18px;
   text-align: center;
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background: var(--color-primary);
   box-shadow: 0 0 0 2px var(--color-surface);
 }
@@ -147,7 +147,7 @@
 }
 
 .bannerError {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .retry {
@@ -181,7 +181,7 @@
   padding-right: var(--space-sm);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(17 24 39 / 0.06);
+  box-shadow: var(--shadow-card);
   color: inherit;
   text-decoration: none;
 }
@@ -198,7 +198,7 @@
   height: 72px;
   overflow: hidden;
   border-radius: var(--radius-sm);
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
   background: var(--color-background);
 }
 
@@ -243,12 +243,12 @@
 
 .rowVerified {
   font-weight: 600;
-  color: var(--color-success);
+  color: var(--color-free-text);
 }
 
 .rowChevron {
   flex: none;
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
 }
 
 .visuallyHidden {
@@ -270,7 +270,7 @@
 }
 
 .emptyIcon {
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
 }
 
 .emptyTitle {
@@ -297,6 +297,6 @@
   padding: 0 var(--space-xs);
   border-radius: var(--radius-full);
   font: var(--text-badge);
-  color: #b45309;
+  color: var(--color-warning-text);
   background: color-mix(in srgb, var(--color-warning) 15%, var(--color-surface));
 }

@@ -28,7 +28,7 @@
   gap: 2px;
   font: var(--text-badge);
   text-decoration: none;
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
 }
 
 .tab[aria-current='page'] {

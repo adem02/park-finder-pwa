@@ -33,7 +33,7 @@
 
 .error {
   margin: 0;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font: var(--text-caption);
 }
 
@@ -42,8 +42,8 @@
   padding: 0 var(--space-xs);
   border-radius: var(--radius-full);
   font: var(--text-badge);
-  color: var(--color-danger);
-  background: rgb(239 68 68 / 0.1);
+  color: var(--color-danger-text);
+  background: var(--color-danger-surface);
 }
 
 .reports {
@@ -62,7 +62,7 @@
 .decision {
   margin: 0;
   font: var(--text-caption);
-  color: #b45309;
+  color: var(--color-warning-text);
 }
 
 .durations {
@@ -90,7 +90,7 @@
 }
 
 .duration[data-disabled] {
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
   text-decoration: line-through;
 }
 
