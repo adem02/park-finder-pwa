@@ -39,7 +39,9 @@ import styles from './parking-details-page.module.css';
 import { useHoldThemeSwitch } from '../../theme/theme-provider';
 import { VerificationBanner } from '../moderation/moderation-labels';
 import { ReportedPill, TeamDecisionNotice } from '../moderation/team-sheets';
-import { PRICING_LABELS, summarizeFreeConditions } from '@domain/parking/free-conditions';
+import { weeklySchedule } from '@domain/parking/free-conditions';
+import { useTheme } from '../../theme/theme-provider';
+import { FreeNow } from './free-now/free-now';
 import { PARKING_KIND_LABELS } from './parking-kind-labels';
 import { useTeamView, type TeamContentView } from '../moderation/use-team-view';
 
@@ -50,6 +52,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const details = useParkingDetails(parkingId);
   const location = useUserLocation();
   const now = useNow();
+  const { preferences } = useTheme();
   const showToast = useToast();
   const toggleVote = useToggleVote();
   const report = useReportAvailability();
@@ -112,6 +115,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const isOthers = (authorId: string) => me !== undefined && me !== authorId;
 
   const parkingTeam = team.viewOf({ kind: 'parking', id: parking.id });
+  const schedule = weeklySchedule(parking.freeConditions);
 
   const distance =
     location.data?.source === 'device'
@@ -163,18 +167,34 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
             )}
             {distance !== null && <span className={styles.tag}>à {formatDistance(distance)}</span>}
             <span className={styles.tag}>{PARKING_KIND_LABELS[parking.kind]}</span>
-            <span className={styles.tag}>{PRICING_LABELS[parking.freeConditions.pricing]}</span>
           </div>
-          {parking.freeConditions.pricing === 'partial' && (
-            <p className={styles.freeConditions}>
-              {summarizeFreeConditions(parking.freeConditions)}
-            </p>
-          )}
           <p className={styles.meta}>
             {parking.totalSpots} place{parking.totalSpots > 1 ? 's' : ''} au total · ajouté par{' '}
             {parking.addedBy.username}
           </p>
         </header>
+
+        <section className={styles.card} aria-labelledby="free-title">
+          <h2 id="free-title" className={styles.cardTitle}>
+            Gratuité
+          </h2>
+          <FreeNow
+            conditions={parking.freeConditions}
+            now={now}
+            schema={preferences.freeSchema}
+            size="large"
+          />
+          {schedule.length > 0 && (
+            <ul className={styles.week} aria-label="Horaires gratuits">
+              {schedule.map((line) => (
+                <li key={line.days} className={styles.weekLine}>
+                  <span className={styles.weekDays}>{line.days}</span>
+                  <span>{line.hours}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {parking.verification && <VerificationBanner verification={parking.verification} />}
         {parkingTeam && <ParkingTeamBar view={parkingTeam} />}

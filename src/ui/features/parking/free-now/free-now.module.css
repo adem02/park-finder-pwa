@@ -1,0 +1,186 @@
+/* Gratuité « maintenant » : le panneau dans la bulle (plaque et panonceaux à coins vifs). */
+.freeNow {
+  display: grid;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.compact {
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'diagram status'
+    'signs signs';
+  align-items: center;
+}
+
+.stacked {
+  grid-template-areas:
+    'status'
+    'diagram'
+    'signs';
+  justify-items: start;
+}
+
+.status {
+  grid-area: status;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.diagram {
+  grid-area: diagram;
+  justify-self: center;
+}
+
+.stacked .diagram {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+}
+
+.plate {
+  padding: 4px 12px;
+  border-radius: var(--radius-plate);
+  font: 800 calc(22px * var(--text-scale)) / 1.15 var(--font-family);
+  letter-spacing: 0.04em;
+  color: var(--color-on-free);
+  background: var(--color-free);
+}
+
+.plate.paid {
+  color: var(--color-on-danger);
+  background: var(--color-danger);
+}
+
+:global(html[data-theme='lune']) .plate:not(.paid) {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-free) 55%, transparent);
+}
+
+.main {
+  margin: 4px 0 0;
+  font: 800 calc(28px * var(--text-scale)) / 1.1 var(--font-figures);
+  color: var(--color-text-primary);
+}
+
+.detail {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+.signs {
+  grid-area: signs;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign {
+  padding: 3px 10px;
+  border: 2px solid var(--color-text-primary);
+  border-radius: var(--radius-plate);
+  font: var(--text-badge);
+  color: var(--color-text-primary);
+}
+
+.disc {
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.thenPaid {
+  border-color: var(--color-danger);
+  color: var(--color-danger-text);
+}
+
+/* Schémas */
+.dial {
+  display: block;
+  overflow: visible;
+}
+
+.track {
+  fill: none;
+  stroke: var(--color-surface-2);
+}
+
+.free {
+  fill: none;
+  stroke: var(--color-free);
+  stroke-linecap: round;
+}
+
+:global(html[data-theme='lune']) .free {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-free) 60%, transparent));
+}
+
+.needle {
+  stroke: var(--color-text-primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.needleDot,
+.hourglass {
+  fill: var(--color-text-primary);
+}
+
+.dialTime {
+  font-family: var(--font-figures);
+  font-weight: 800;
+  text-anchor: middle;
+  fill: var(--color-text-primary);
+}
+
+.tick {
+  font: var(--text-caption);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--color-text-secondary);
+}
+
+.timeline {
+  width: 100%;
+}
+
+.timelineBar {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-surface-2) 0 6px,
+    var(--color-line) 6px 9px
+  );
+}
+
+.timelineFree {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px;
+  background: var(--color-free);
+}
+
+.timelineNow {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--color-text-primary);
+}
+
+.timelineHours {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}

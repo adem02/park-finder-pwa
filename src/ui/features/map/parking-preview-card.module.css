@@ -1,11 +1,19 @@
 .card {
   display: grid;
   gap: var(--space-sm);
+  gap: var(--space-md);
+  margin: 0 12px 10px;
   padding: var(--space-md);
-  padding-bottom: calc(var(--space-md) + var(--bottom-inset));
-  background: var(--color-surface);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: var(--shadow-sheet);
+  background: var(--color-surface-floating);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-floating);
+  box-shadow: var(--shadow-floating);
+  backdrop-filter: blur(16px);
+  /* Texte très agrandi sur petit écran : la carte défile plutôt que de sortir par le haut
+     (nom et « Fermer » toujours atteignables). 250 px : barre du haut, puces et boutons flottants. */
+  max-height: calc(100dvh - var(--safe-top) - var(--tab-bar-total, 0px) - 250px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: slide-up 200ms ease-out;
 }
 
@@ -32,7 +40,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  justify-self: start;
+  margin-left: var(--space-sm);
   font: var(--text-badge);
   color: var(--color-free-text);
 }
@@ -42,19 +50,44 @@
   color: var(--color-text-secondary);
 }
 
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figure {
+  display: grid;
+  gap: 2px;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.figure strong {
+  font: 800 calc(30px * var(--text-scale)) / 1 var(--font-figures);
+  color: var(--color-text-primary);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-sm);
+}
+
 .detailsLink {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-xs);
-  min-height: 48px;
-  margin-top: var(--space-xs);
+  min-height: 56px;
+  padding: 0 var(--space-lg);
   border-radius: var(--radius-md);
   font: var(--text-card-title);
-  font-weight: 600;
   text-decoration: none;
-  color: var(--color-on-primary);
-  background: var(--color-primary);
+  color: var(--color-primary-text);
+  background: var(--color-primary-surface);
 }
 
 @keyframes slide-up {

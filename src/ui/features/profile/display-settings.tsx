@@ -1,4 +1,9 @@
-import type { PinStyle, TextSize, ThemePreference } from '@application/ports/preferences.port';
+import type {
+  FreeSchema,
+  PinStyle,
+  TextSize,
+  ThemePreference,
+} from '@application/ports/preferences.port';
 import { ChoiceChips, type Choice } from '../../components/choice-chips';
 import { useTheme } from '../../theme/theme-provider';
 import styles from './profile.module.css';
@@ -21,8 +26,13 @@ const PIN_STYLES: readonly Choice<PinStyle>[] = [
   { value: 'bulles', label: 'Bulles' },
 ];
 
+const FREE_SCHEMAS: readonly Choice<FreeSchema>[] = [
+  { value: 'cadran', label: 'Cadran' },
+  { value: 'frise', label: 'Frise' },
+];
+
 /**
- * Thème, taille du texte et style des pins, en attendant la page Réglages (chantier 6, docs/proposals.md P6) :
+ * Thème, taille du texte, style des pins et schéma de gratuité, en attendant la page Réglages (chantier 6, docs/proposals.md P6) :
  * de quoi essayer Soleil et Lune dès les fondations.
  */
 export function DisplaySettings() {
@@ -53,6 +63,12 @@ export function DisplaySettings() {
         options={PIN_STYLES}
         value={preferences.pinStyle}
         onChange={(pinStyle) => setPreferences({ ...preferences, pinStyle })}
+      />
+      <ChoiceChips
+        legend="Schéma de gratuité"
+        options={FREE_SCHEMAS}
+        value={preferences.freeSchema}
+        onChange={(freeSchema) => setPreferences({ ...preferences, freeSchema })}
       />
     </section>
   );

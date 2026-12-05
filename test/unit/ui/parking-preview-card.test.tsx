@@ -24,9 +24,10 @@ describe('ParkingPreviewCard', () => {
     render(<ParkingPreviewCard parking={parking} now={NOW} onClose={() => {}} />);
 
     expect(await screen.findByRole('heading', { name: 'Parking Erlon' })).toBeInTheDocument();
-    expect(screen.getByText(/12 places libres/)).toBeInTheDocument();
-    expect(screen.getByText(/il y a 4 min/)).toBeInTheDocument();
-    expect(screen.getByText('Parking · 30 places · à 340 m')).toBeInTheDocument();
+    const figures = screen.getByRole('list', { name: 'En bref' });
+    expect(figures).toHaveTextContent('340 m');
+    expect(figures).toHaveTextContent('12libres · il y a 4 min');
+    expect(figures).toHaveTextContent('30places');
   });
 
   it('affiche « Complet » pour un parking signalé plein', async () => {
@@ -39,7 +40,11 @@ describe('ParkingPreviewCard', () => {
 
   it('affiche le badge « Vérifié » si le score dépasse 10', async () => {
     render(
-      <ParkingPreviewCard parking={aParking({ score: ParkingScore.of(11, 0) })} now={NOW} onClose={() => {}} />,
+      <ParkingPreviewCard
+        parking={aParking({ score: ParkingScore.of(11, 0) })}
+        now={NOW}
+        onClose={() => {}}
+      />,
     );
 
     expect(await screen.findByText('Vérifié')).toBeInTheDocument();
@@ -47,7 +52,11 @@ describe('ParkingPreviewCard', () => {
 
   it('n’affiche pas le badge « Vérifié » à 10 ou moins', async () => {
     render(
-      <ParkingPreviewCard parking={aParking({ score: ParkingScore.of(10, 0) })} now={NOW} onClose={() => {}} />,
+      <ParkingPreviewCard
+        parking={aParking({ score: ParkingScore.of(10, 0) })}
+        now={NOW}
+        onClose={() => {}}
+      />,
     );
 
     await screen.findByRole('heading', { name: 'Parking Erlon' });
@@ -57,7 +66,25 @@ describe('ParkingPreviewCard', () => {
   it('mène à la page détail du parking', async () => {
     render(<ParkingPreviewCard parking={aParking({ id: 'p-42' })} now={NOW} onClose={() => {}} />);
 
-    expect(await screen.findByRole('link', { name: /Voir le détail/ })).toHaveAttribute('href', '/parking/p-42');
+    expect(await screen.findByRole('link', { name: 'Détails' })).toHaveAttribute(
+      'href',
+      '/parking/p-42',
+    );
+  });
+
+  it('dit la gratuité à l’instant, en grand', async () => {
+    render(<ParkingPreviewCard parking={aParking()} now={NOW} onClose={() => {}} />);
+
+    expect(await screen.findByText('GRATUIT')).toBeInTheDocument();
+    expect(screen.getByText('24 h/24')).toBeInTheDocument();
+  });
+
+  it('propose « Y aller » avec les applis de navigation', async () => {
+    render(<ParkingPreviewCard parking={aParking()} now={NOW} onClose={() => {}} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Y aller' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Y aller avec…' })).toBeInTheDocument();
   });
 
   it('se ferme avec le bouton « Fermer »', async () => {

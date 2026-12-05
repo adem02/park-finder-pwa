@@ -6,21 +6,26 @@ export type ThemePreference = 'auto' | 'soleil' | 'lune' | 'systeme';
 export type TextSize = 'normale' | 'grande' | 'tres-grande';
 /** Pins de la carte : « Halo » (forme et couleur) ou « Bulles » (nombre de places libres). */
 export type PinStyle = 'halo' | 'bulles';
+/** Schéma des horaires gratuits : cadran 24 h (défaut) ou frise 0–24 h. */
+export type FreeSchema = 'cadran' | 'frise';
 
 export const THEME_PREFERENCES: readonly ThemePreference[] = ['auto', 'soleil', 'lune', 'systeme'];
 export const TEXT_SIZES: readonly TextSize[] = ['normale', 'grande', 'tres-grande'];
 export const PIN_STYLES: readonly PinStyle[] = ['halo', 'bulles'];
+export const FREE_SCHEMAS: readonly FreeSchema[] = ['cadran', 'frise'];
 
 export interface DisplayPreferences {
   readonly theme: ThemePreference;
   readonly textSize: TextSize;
   readonly pinStyle: PinStyle;
+  readonly freeSchema: FreeSchema;
 }
 
 export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
   theme: 'auto',
   textSize: 'normale',
   pinStyle: 'halo',
+  freeSchema: 'cadran',
 };
 
 export interface PreferencesStore {

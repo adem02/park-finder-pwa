@@ -1,5 +1,6 @@
 import {
   DEFAULT_DISPLAY_PREFERENCES,
+  FREE_SCHEMAS,
   PIN_STYLES,
   TEXT_SIZES,
   THEME_PREFERENCES,
@@ -44,6 +45,7 @@ export class LocalPreferencesStore implements PreferencesStore {
         theme: pick(THEME_PREFERENCES, record.theme, DEFAULT_DISPLAY_PREFERENCES.theme),
         textSize: pick(TEXT_SIZES, record.textSize, DEFAULT_DISPLAY_PREFERENCES.textSize),
         pinStyle: pick(PIN_STYLES, record.pinStyle, DEFAULT_DISPLAY_PREFERENCES.pinStyle),
+        freeSchema: pick(FREE_SCHEMAS, record.freeSchema, DEFAULT_DISPLAY_PREFERENCES.freeSchema),
       };
     } catch {
       return DEFAULT_DISPLAY_PREFERENCES;
