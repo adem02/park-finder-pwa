@@ -122,13 +122,13 @@
 }
 
 .counterOver {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .error {
   margin: 0;
   font: var(--text-caption);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 /* Drapeau discret à droite d'un commentaire d'autrui. */

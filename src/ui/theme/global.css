@@ -18,6 +18,11 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Champs, barres de défilement et contrôles natifs suivent le thème Lune. */
+html[data-theme='lune'] {
+  color-scheme: dark;
+}
+
 body {
   font: var(--text-body);
   color: var(--color-text-primary);
@@ -34,6 +39,19 @@ button {
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* Bascule Soleil / Lune : fondu d'une seconde (ThemeController), aucun si moins d'animations. */
+html.theme-fading,
+html.theme-fading *,
+html.theme-fading *::before,
+html.theme-fading *::after {
+  transition:
+    background-color 1s ease,
+    color 1s ease,
+    border-color 1s ease,
+    fill 1s ease,
+    box-shadow 1s ease !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

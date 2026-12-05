@@ -37,7 +37,7 @@
   border: 0;
   background: none;
   text-align: center;
-  font: 600 40px / 1 var(--font-family);
+  font: 800 calc(40px * var(--text-scale)) / 1 var(--font-figures);
   color: var(--color-text-primary);
   appearance: textfield;
   -moz-appearance: textfield;

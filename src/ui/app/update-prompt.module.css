@@ -33,5 +33,5 @@
 }
 
 .toastDismiss {
-  color: var(--color-muted);
+  color: var(--color-text-secondary);
 }

@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ToastProvider } from '../components/toast';
 import { createQueryClient } from '../query/query-client';
+import { ThemeProvider } from '../theme/theme-provider';
 import type { AppContainer } from './app-container';
 import { ContainerProvider } from './container-context';
 import { createAppRouter } from './router';
@@ -15,10 +16,12 @@ export function App({ container }: { container: AppContainer }) {
   return (
     <ContainerProvider container={container}>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <SessionGate router={router} />
-          <UpdatePrompt />
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <SessionGate router={router} />
+            <UpdatePrompt />
+          </ToastProvider>
+        </ThemeProvider>
       </QueryClientProvider>
     </ContainerProvider>
   );

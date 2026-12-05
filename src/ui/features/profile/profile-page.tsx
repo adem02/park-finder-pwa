@@ -16,6 +16,7 @@ import { DeleteAccount } from './delete-account';
 import { EditProfile } from './edit-profile';
 import { useMyProfile } from './use-profile';
 import styles from './profile.module.css';
+import { DisplaySettings } from './display-settings';
 
 interface ProfilePageProps {
   /** Utilisateur de la session : l'en-tête s'affiche avant que le profil complet arrive. */
@@ -51,6 +52,8 @@ export function ProfilePage({ user }: ProfilePageProps) {
       )}
 
       {profile.data && <ProfileContent profile={profile.data} />}
+
+      <DisplaySettings />
 
       <Button variant="secondary" block loading={logout.isPending} onClick={() => logout.mutate()}>
         Se déconnecter

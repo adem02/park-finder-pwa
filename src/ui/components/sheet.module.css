@@ -20,7 +20,7 @@
 }
 
 .sheet::backdrop {
-  background: rgb(17 24 39 / 0.4);
+  background: var(--color-scrim);
 }
 
 .content {

@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_DISPLAY_PREFERENCES } from '@application/ports/preferences.port';
+import { LocalPreferencesStore } from '@infrastructure/browser/local-preferences.store';
+import { InMemoryPreferencesStore } from '@infrastructure/in-memory/in-memory-preferences.store';
+
+/** Un `Storage` minimal en mémoire (jsdom n'est pas chargé dans ce fichier). */
+class MemoryStorage {
+  readonly items = new Map<string, string>();
+  getItem(key: string) {
+    return this.items.get(key) ?? null;
+  }
+  setItem(key: string, value: string) {
+    this.items.set(key, value);
+  }
+}
+
+const brokenStorage = {
+  getItem: () => {
+    throw new Error('SecurityError');
+  },
+  setItem: () => {
+    throw new Error('QuotaExceededError');
+  },
+};
+
+const asStorage = (value: unknown) => value as Storage;
+
+describe('LocalPreferencesStore', () => {
+  it('donne les préférences par défaut quand rien n’est enregistré', () => {
+    expect(new LocalPreferencesStore(asStorage(new MemoryStorage())).read()).toEqual(
+      DEFAULT_DISPLAY_PREFERENCES,
+    );
+  });
+
+  it('relit ce qu’il a écrit, sous une clé versionnée', () => {
+    const storage = new MemoryStorage();
+    const store = new LocalPreferencesStore(asStorage(storage));
+
+    store.write({ theme: 'lune', textSize: 'grande' });
+
+    expect(store.read()).toEqual({ theme: 'lune', textSize: 'grande' });
+    expect(JSON.parse(storage.items.get('placegratos:preferences') ?? '')).toEqual({
+      v: 1,
+      theme: 'lune',
+      textSize: 'grande',
+    });
+  });
+
+  it.each([
+    ['du JSON abîmé', '{"v":1,'],
+    ['une version inconnue', '{"v":9,"theme":"lune","textSize":"grande"}'],
+    ['un tableau', '[1,2]'],
+  ])('ignore %s', (_, raw) => {
+    const storage = new MemoryStorage();
+    storage.setItem('placegratos:preferences', raw);
+
+    expect(new LocalPreferencesStore(asStorage(storage)).read()).toEqual(
+      DEFAULT_DISPLAY_PREFERENCES,
+    );
+  });
+
+  it('remplace seulement le champ hors liste par sa valeur par défaut', () => {
+    const storage = new MemoryStorage();
+    storage.setItem('placegratos:preferences', '{"v":1,"theme":"rose","textSize":"grande"}');
+
+    expect(new LocalPreferencesStore(asStorage(storage)).read()).toEqual({
+      theme: 'auto',
+      textSize: 'grande',
+    });
+  });
+
+  it('fonctionne sans stockage ou avec un stockage qui refuse tout', () => {
+    for (const storage of [null, asStorage(brokenStorage)]) {
+      const store = new LocalPreferencesStore(storage);
+      expect(() => store.write({ theme: 'lune', textSize: 'grande' })).not.toThrow();
+      expect(() => store.cacheResolvedTheme('lune', null)).not.toThrow();
+      expect(store.read()).toEqual(DEFAULT_DISPLAY_PREFERENCES);
+    }
+  });
+
+  it('met en cache le thème calculé et son échéance pour le lancement', () => {
+    const storage = new MemoryStorage();
+
+    new LocalPreferencesStore(asStorage(storage)).cacheResolvedTheme('lune', new Date(1000));
+
+    expect(JSON.parse(storage.items.get('placegratos:theme') ?? '')).toEqual({
+      theme: 'lune',
+      until: 1000,
+    });
+  });
+});
+
+describe('InMemoryPreferencesStore', () => {
+  it('part des valeurs données et garde le dernier thème mis en cache', () => {
+    const store = new InMemoryPreferencesStore({ theme: 'lune' });
+
+    store.cacheResolvedTheme('lune', null);
+
+    expect(store.read()).toEqual({ theme: 'lune', textSize: 'normale' });
+    expect(store.cached).toEqual({ theme: 'lune', until: null });
+  });
+});
+
+describe('LocalPreferencesStore, stockage bloqué par le navigateur', () => {
+  it('ne casse pas le démarrage quand le simple accès à localStorage lève', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      },
+    });
+    try {
+      const store = new LocalPreferencesStore();
+      expect(store.read()).toEqual(DEFAULT_DISPLAY_PREFERENCES);
+      expect(() => store.write({ theme: 'lune', textSize: 'grande' })).not.toThrow();
+      expect(() => store.cacheResolvedTheme('lune', null)).not.toThrow();
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  });
+});

@@ -36,6 +36,7 @@ import { VoteButtons } from './vote-buttons';
 import commentStyles from './comments.module.css';
 import problemStyles from './problem-report.module.css';
 import styles from './parking-details-page.module.css';
+import { useHoldThemeSwitch } from '../../theme/theme-provider';
 import { VerificationBanner } from '../moderation/moderation-labels';
 import { ReportedPill, TeamDecisionNotice } from '../moderation/team-sheets';
 import { PRICING_LABELS, summarizeFreeConditions } from '@domain/parking/free-conditions';
@@ -44,6 +45,8 @@ import { useTeamView, type TeamContentView } from '../moderation/use-team-view';
 
 export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const { getDirections } = useUseCases();
+  // Pas de bascule Soleil / Lune pendant qu'on lit une fiche (docs/specs/2026-12-05-fondations-design.md).
+  useHoldThemeSwitch();
   const details = useParkingDetails(parkingId);
   const location = useUserLocation();
   const now = useNow();

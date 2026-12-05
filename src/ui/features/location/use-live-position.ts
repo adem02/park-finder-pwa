@@ -18,7 +18,8 @@ export interface LivePosition {
   readonly reason: GeolocationError['reason'] | null;
 }
 
-function readLastKnown(): CoordinatesSnapshot | null {
+/** La dernière position gardée sur l’appareil, ou null (aussi lue par le thème Soleil et Lune). */
+export function readLastKnownPosition(): CoordinatesSnapshot | null {
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
     const value = raw ? (JSON.parse(raw) as Partial<CoordinatesSnapshot>) : null;
@@ -49,7 +50,7 @@ export function useLivePosition(): LivePosition {
   const queryClient = useQueryClient();
   const visible = useDocumentVisible();
   const [state, setState] = useState<LivePosition>(() => ({
-    position: readLastKnown(),
+    position: readLastKnownPosition(),
     live: false,
     reason: null,
   }));
