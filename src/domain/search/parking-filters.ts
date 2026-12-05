@@ -178,9 +178,9 @@ export class ParkingFilters {
     return this.sortParkings(parkings.filter((parking) => this.matches(parking, now)));
   }
 
-  /** Critères qui s'écartent des valeurs par défaut. */
-  activeCriteria(): ParkingCriterion[] {
-    const defaults = ParkingFilters.DEFAULT.props;
+  /** Critères qui s'écartent des valeurs par défaut (celles de l'app, ou celles choisies par la personne). */
+  activeCriteria(base: ParkingFilters = ParkingFilters.DEFAULT): ParkingCriterion[] {
+    const defaults = base.props;
     const isActive: Record<ParkingCriterion, boolean> = {
       radius: this.props.radius.meters !== defaults.radius.meters,
       minSpots: this.props.minSpots !== defaults.minSpots,
@@ -193,8 +193,8 @@ export class ParkingFilters {
   }
 
   /** Nombre de critères modifiés (pastille du bouton « Filtres »). */
-  activeCount(): number {
-    return this.activeCriteria().length;
+  activeCount(base: ParkingFilters = ParkingFilters.DEFAULT): number {
+    return this.activeCriteria(base).length;
   }
 
   /** Vrai si un critère peut retirer des résultats (le rayon et le tri n'en retirent aucun). */
@@ -210,10 +210,13 @@ export class ParkingFilters {
   }
 
   /** Copie avec ce critère remis à sa valeur par défaut. */
-  reset(criterion: ParkingCriterion): ParkingFilters {
+  reset(
+    criterion: ParkingCriterion,
+    base: ParkingFilters = ParkingFilters.DEFAULT,
+  ): ParkingFilters {
     return new ParkingFilters({
       ...this.props,
-      [criterion]: ParkingFilters.DEFAULT.props[criterion],
+      [criterion]: base.props[criterion],
     });
   }
 

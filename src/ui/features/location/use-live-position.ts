@@ -5,38 +5,19 @@ import type { CoordinatesSnapshot } from '@domain/geo/coordinates';
 import { LIVE_POSITION_MIN_INTERVAL_MS } from '@domain/geo/live-position';
 import { useUseCases } from '../../app/container-context';
 import { useDocumentVisible } from '../../hooks/use-document-visible';
-import { locationKeys } from '../../query/query-keys';
+import { useTheme } from '../../theme/theme-provider';
+import { readLastKnownPosition, saveLastKnownPosition } from './last-position';
 
-const STORAGE_KEY = 'placegratos:last-position';
+export { readLastKnownPosition } from './last-position';
+import { locationKeys } from '../../query/query-keys';
 
 export interface LivePosition {
   /** La position en direct, ou à défaut la dernière connue (null au tout premier lancement). */
   readonly position: CoordinatesSnapshot | null;
-  /** Vrai quand `position` vient du suivi en cours, faux si c'est la dernière position connue. */
+  /** Vrai quand `position` vient de l'appareil maintenant (suivi, ou position demandée à l'ouverture si le suivi est coupé) ; faux si c'est la dernière connue. */
   readonly live: boolean;
   /** Pourquoi la position manque (refus, appareil…), sinon null. */
   readonly reason: GeolocationError['reason'] | null;
-}
-
-/** La dernière position gardée sur l’appareil, ou null (aussi lue par le thème Soleil et Lune). */
-export function readLastKnownPosition(): CoordinatesSnapshot | null {
-  try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-    const value = raw ? (JSON.parse(raw) as Partial<CoordinatesSnapshot>) : null;
-    return typeof value?.latitude === 'number' && typeof value.longitude === 'number'
-      ? { latitude: value.latitude, longitude: value.longitude }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveLastKnown(position: CoordinatesSnapshot): void {
-  try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(position));
-  } catch {
-    // Stockage plein ou interdit (navigation privée) : on s'en passe.
-  }
 }
 
 /**
@@ -46,9 +27,11 @@ function saveLastKnown(position: CoordinatesSnapshot): void {
  * et partagée avec les écrans qui lisent la position ponctuelle (fiche, ajout).
  */
 export function useLivePosition(): LivePosition {
-  const { watchUserPosition } = useUseCases();
+  const { watchUserPosition, locateUser } = useUseCases();
   const queryClient = useQueryClient();
   const visible = useDocumentVisible();
+  // Réglages : on peut couper le suivi en direct (dernière position et « Me localiser » à la demande).
+  const { liveLocation } = useTheme().preferences;
   const [state, setState] = useState<LivePosition>(() => ({
     position: readLastKnownPosition(),
     live: false,
@@ -57,13 +40,33 @@ export function useLivePosition(): LivePosition {
   const lastApplied = useRef(0);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Suivi coupé dans les Réglages : une seule position, demandée à l'ouverture de l'écran.
   useEffect(() => {
-    if (!visible) return;
+    if (liveLocation) return;
+    let cancelled = false;
+    void locateUser.execute().then((location) => {
+      if (cancelled) return;
+      if (location.source === 'device') {
+        const position = location.position.toSnapshot();
+        saveLastKnownPosition(position);
+        // Position de l'appareil, fraîche : la carte s'y centre et y montre le point.
+        setState({ position, live: true, reason: null });
+      } else {
+        setState((current) => ({ ...current, reason: location.reason }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [liveLocation, locateUser]);
+
+  useEffect(() => {
+    if (!visible || !liveLocation) return;
 
     const apply = (position: CoordinatesSnapshot) => {
       lastApplied.current = Date.now();
       setState({ position, live: true, reason: null });
-      saveLastKnown(position);
+      saveLastKnownPosition(position);
       queryClient.setQueryData(locationKeys.current, { source: 'device', position });
     };
 
@@ -84,7 +87,7 @@ export function useLivePosition(): LivePosition {
       if (pending.current) clearTimeout(pending.current);
       pending.current = null;
     };
-  }, [visible, watchUserPosition, queryClient]);
+  }, [visible, liveLocation, watchUserPosition, queryClient]);
 
   return state;
 }

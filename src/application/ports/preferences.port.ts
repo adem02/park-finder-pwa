@@ -13,12 +13,24 @@ export const THEME_PREFERENCES: readonly ThemePreference[] = ['auto', 'soleil', 
 export const TEXT_SIZES: readonly TextSize[] = ['normale', 'grande', 'tres-grande'];
 export const PIN_STYLES: readonly PinStyle[] = ['halo', 'bulles'];
 export const FREE_SCHEMAS: readonly FreeSchema[] = ['cadran', 'frise'];
+/** Appli ouverte par « Y aller » : demander à chaque fois, ou toujours la même. */
+export type NavApp = 'ask' | 'google-maps' | 'waze' | 'apple-plans';
+export const NAV_APPS: readonly NavApp[] = ['ask', 'google-maps', 'waze', 'apple-plans'];
+/** Gratuité recherchée par défaut dans les filtres. */
+export type DefaultPricing = 'free' | 'all';
+export const DEFAULT_PRICINGS: readonly DefaultPricing[] = ['free', 'all'];
 
 export interface DisplayPreferences {
   readonly theme: ThemePreference;
   readonly textSize: TextSize;
   readonly pinStyle: PinStyle;
   readonly freeSchema: FreeSchema;
+  readonly navApp: NavApp;
+  readonly defaultPricing: DefaultPricing;
+  /** Rayon de recherche par défaut, en mètres (une des valeurs de `SEARCH_RADIUS_VALUES`). */
+  readonly defaultRadius: number;
+  /** Suivre la position en direct quand l'app est à l'écran. */
+  readonly liveLocation: boolean;
 }
 
 export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
@@ -26,6 +38,10 @@ export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
   textSize: 'normale',
   pinStyle: 'halo',
   freeSchema: 'cadran',
+  navApp: 'ask',
+  defaultPricing: 'free',
+  defaultRadius: 2000,
+  liveLocation: true,
 };
 
 export interface PreferencesStore {

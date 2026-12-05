@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { ParkingFilters } from '@domain/search/parking-filters';
+import { ParkingFilters } from '@domain/search/parking-filters';
 import { Button } from '../../components/button';
 import { ParkingIcon } from '../../components/icons';
 import { formatDistance } from '../../format/format-distance';
@@ -8,13 +8,19 @@ import styles from './search.module.css';
 interface ListEmptyStateProps {
   filters: ParkingFilters;
   onFiltersChange: (filters: ParkingFilters) => void;
+  /** Valeurs par défaut de la personne : « Retirer les filtres » y revient. */
+  defaults?: ParkingFilters;
 }
 
 /**
  * Aucun résultat : propose de retirer les critères restrictifs, d'inclure les gratuits sous conditions
  * (exclus par défaut) et/ou d'élargir le rayon.
  */
-export function ListEmptyState({ filters, onFiltersChange }: ListEmptyStateProps) {
+export function ListEmptyState({
+  filters,
+  onFiltersChange,
+  defaults = ParkingFilters.DEFAULT,
+}: ListEmptyStateProps) {
   const restricted = filters.restrictsResults();
   const onlyTotallyFree = filters.pricing === 'free';
   const wider = filters.widerRadius();
@@ -41,10 +47,10 @@ export function ListEmptyState({ filters, onFiltersChange }: ListEmptyStateProps
             onClick={() =>
               onFiltersChange(
                 filters
-                  .reset('minSpots')
-                  .reset('availableOnly')
-                  .reset('verifiedOnly')
-                  .reset('pricing'),
+                  .reset('minSpots', defaults)
+                  .reset('availableOnly', defaults)
+                  .reset('verifiedOnly', defaults)
+                  .reset('pricing', defaults),
               )
             }
           >

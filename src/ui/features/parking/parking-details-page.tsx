@@ -25,6 +25,7 @@ import { AddPhotos } from './add-photos';
 import { CommentItem } from './comment-item';
 import { DeleteParking } from './delete-parking';
 import { DirectionsSheet } from './directions-sheet';
+import { useGoThere } from './use-go-there';
 import { parkingErrorMessage } from './messages';
 import { PhotosCarousel } from './photos-carousel';
 import { ProblemReportSheet } from './problem-report-sheet';
@@ -57,7 +58,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
   const toggleVote = useToggleVote();
   const report = useReportAvailability();
   const session = useSession();
-  const [sheet, setSheet] = useState<'report' | 'directions' | null>(null);
+  const [sheet, setSheet] = useState<'report' | null>(null);
   const [problemTarget, setProblemTarget] = useState<ProblemReportTarget | null>(null);
   const team = useTeamView(parkingId);
 
@@ -69,6 +70,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
         : [],
     [getDirections, parking],
   );
+  const goThere = useGoThere(directions);
 
   if (details.isPending) {
     return (
@@ -285,11 +287,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
       </div>
 
       <footer className={styles.footer}>
-        <Button
-          block
-          icon={<NavigateIcon width={20} height={20} />}
-          onClick={() => setSheet('directions')}
-        >
+        <Button block icon={<NavigateIcon width={20} height={20} />} onClick={goThere.go}>
           Y aller
         </Button>
       </footer>
@@ -304,11 +302,7 @@ export function ParkingDetailsPage({ parkingId }: { parkingId: ParkingId }) {
       />
       <ProblemReportSheet target={problemTarget} onClose={() => setProblemTarget(null)} />
       {team.sheet}
-      <DirectionsSheet
-        open={sheet === 'directions'}
-        links={directions}
-        onClose={() => setSheet(null)}
-      />
+      <DirectionsSheet open={goThere.sheetOpen} links={directions} onClose={goThere.closeSheet} />
     </main>
   );
 }

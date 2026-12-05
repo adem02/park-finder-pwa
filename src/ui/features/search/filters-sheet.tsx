@@ -12,16 +12,25 @@ interface FiltersSheetProps {
   filters: ParkingFilters;
   onClose: () => void;
   onApply: (filters: ParkingFilters) => void;
+  /** « Réinitialiser » revient aux valeurs par défaut de la personne. */
+  defaults?: ParkingFilters;
 }
 
 /** Panneau « Filtres » : les choix restent un brouillon jusqu'à « Appliquer ». */
-export function FiltersSheet({ open, filters, onClose, onApply }: FiltersSheetProps) {
+export function FiltersSheet({
+  open,
+  filters,
+  onClose,
+  onApply,
+  defaults = ParkingFilters.DEFAULT,
+}: FiltersSheetProps) {
   return (
     <Sheet open={open} title="Filtres" onClose={onClose}>
       {/* Démonté à la fermeture : chaque ouverture repart des filtres en cours. */}
       {open && (
         <FiltersForm
           initial={filters.toSnapshot()}
+          defaults={defaults}
           onApply={(draft) => {
             onApply(ParkingFilters.fromSnapshot(draft));
             onClose();
@@ -34,8 +43,10 @@ export function FiltersSheet({ open, filters, onClose, onApply }: FiltersSheetPr
 
 function FiltersForm({
   initial,
+  defaults,
   onApply,
 }: {
+  defaults: ParkingFilters;
   initial: ParkingFiltersSnapshot;
   onApply: (draft: ParkingFiltersSnapshot) => void;
 }) {
@@ -90,7 +101,7 @@ function FiltersForm({
         />
       </div>
       <div className={styles.filtersActions}>
-        <Button variant="secondary" onClick={() => setDraft(ParkingFilters.DEFAULT.toSnapshot())}>
+        <Button variant="secondary" onClick={() => setDraft(defaults.toSnapshot())}>
           Réinitialiser
         </Button>
         <Button type="submit">Appliquer</Button>

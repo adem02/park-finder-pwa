@@ -6,6 +6,8 @@ import { ParkingFilters } from '@domain/search/parking-filters';
 import { InMemoryParkingGateway } from '@infrastructure/in-memory/in-memory-parking.gateway';
 import { ListPage } from '@ui/features/search/list-page';
 import { aRecord } from '../../support/parking.builder';
+import { useLivePosition } from '@ui/features/location/use-live-position';
+import { InMemoryPreferencesStore } from '@infrastructure/in-memory/in-memory-preferences.store';
 import { createTestContainer, renderInApp } from '../../support/render-in-app';
 
 /** Erlon (49.2577, 4.0287), position du faux GPS ; ≈ 111 m par millième de latitude. */
@@ -82,5 +84,34 @@ describe('Position en direct dans la Liste', () => {
 
     act(() => setVisibility('visible'));
     expect(geolocation.watching).toBe(1);
+  });
+
+  it('ne suit pas la personne quand le suivi en direct est coupé dans les Réglages', async () => {
+    const test = createTestContainer([
+      aRecord({ id: 'near', name: 'Parking Proche', coordinates: north(300) }),
+    ]);
+    const watch = vi.spyOn(test.container.useCases.watchUserPosition, 'execute');
+    renderInApp(<ListPage filters={ParkingFilters.DEFAULT} onFiltersChange={() => undefined} />, {
+      ...test.container,
+      preferences: new InMemoryPreferencesStore({ liveLocation: false }),
+    });
+
+    await screen.findByText(/Parking Proche/);
+
+    expect(watch).not.toHaveBeenCalled();
+  });
+
+  it('suivi coupé : la position demandée à l’ouverture sert comme une position de l’appareil', async () => {
+    function Probe() {
+      const live = useLivePosition();
+      return <p>{live.live && live.position ? 'position de l’appareil' : 'en attente'}</p>;
+    }
+    const test = createTestContainer([]);
+    renderInApp(<Probe />, {
+      ...test.container,
+      preferences: new InMemoryPreferencesStore({ liveLocation: false }),
+    });
+
+    expect(await screen.findByText('position de l’appareil')).toBeInTheDocument();
   });
 });

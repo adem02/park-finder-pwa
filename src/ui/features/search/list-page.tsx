@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Coordinates, type CoordinatesSnapshot } from '@domain/geo/coordinates';
 import { DEFAULT_MAP_CENTER } from '@domain/geo/default-map-center';
 import { shouldRefreshSearch } from '@domain/geo/live-position';
-import type { ParkingFilters } from '@domain/search/parking-filters';
 import { useContainer } from '../../app/container-context';
 import { SkeletonList } from '../../components/skeleton';
+import { ParkingFilters } from '@domain/search/parking-filters';
 import { useNow } from '../../hooks/use-now';
 import { locationFallbackMessage } from '../location/messages';
 import { useLivePosition } from '../location/use-live-position';
@@ -22,6 +22,8 @@ export interface SearchPageProps {
   /** Filtres en cours (lus dans l'URL par la route). */
   filters: ParkingFilters;
   onFiltersChange: (filters: ParkingFilters) => void;
+  /** Valeurs par défaut de la personne (rayon et gratuité des Réglages) : base des filtres actifs. */
+  defaults?: ParkingFilters;
 }
 
 const SKELETON_ROWS = 4;
@@ -31,7 +33,11 @@ const SKELETON_ROWS = 4;
  * qu'après 500 m de déplacement (decisions.md, 2026-12-02) ; entre deux, les distances suivent la
  * position en direct, calculées sur l'appareil.
  */
-export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
+export function ListPage({
+  filters,
+  onFiltersChange,
+  defaults = ParkingFilters.DEFAULT,
+}: SearchPageProps) {
   const { dataSource } = useContainer();
   const live = useLivePosition();
   const now = useNow();
@@ -71,11 +77,14 @@ export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
           </p>
         </div>
         {dataSource === 'demo' && <span className={styles.demo}>Démo</span>}
-        <FiltersButton activeCount={filters.activeCount()} onClick={() => setFiltersOpen(true)} />
+        <FiltersButton
+          activeCount={filters.activeCount(defaults)}
+          onClick={() => setFiltersOpen(true)}
+        />
       </header>
 
       <div className={styles.listBody}>
-        <ActiveFilterChips filters={filters} onChange={onFiltersChange} />
+        <ActiveFilterChips filters={filters} defaults={defaults} onChange={onFiltersChange} />
 
         {!live.live && live.reason && (
           <p className={styles.banner} role="status">
@@ -97,7 +106,7 @@ export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
             <SkeletonList label="Chargement des parkings" count={SKELETON_ROWS} />
           )
         ) : results.length === 0 ? (
-          <ListEmptyState filters={filters} onFiltersChange={onFiltersChange} />
+          <ListEmptyState filters={filters} defaults={defaults} onFiltersChange={onFiltersChange} />
         ) : (
           <ul
             className={styles.results}
@@ -115,6 +124,7 @@ export function ListPage({ filters, onFiltersChange }: SearchPageProps) {
       </div>
 
       <FiltersSheet
+        defaults={defaults}
         open={filtersOpen}
         filters={filters}
         onClose={() => setFiltersOpen(false)}

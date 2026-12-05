@@ -28,7 +28,7 @@ describe('Filtres dans l’URL', () => {
     });
   });
 
-  it('ignore les valeurs inconnues ou par défaut au lieu de casser l’écran', () => {
+  it('ignore les valeurs inconnues au lieu de casser l’écran', () => {
     expect(
       validateFiltersSearch({
         radius: 3000,
@@ -39,8 +39,12 @@ describe('Filtres dans l’URL', () => {
         foo: 'bar',
       }),
     ).toEqual({});
-    expect(validateFiltersSearch({ pricing: 'free' })).toEqual({});
-    expect(validateFiltersSearch({ radius: 2000, minSpots: 0, sort: 'distance' })).toEqual({});
+    // Une valeur valide reste, même égale au défaut : le défaut de la personne peut être autre.
+    expect(validateFiltersSearch({ pricing: 'free', radius: 2000 })).toEqual({
+      pricing: 'free',
+      radius: 2000,
+    });
+    expect(validateFiltersSearch({ minSpots: 0, sort: 'distance' })).toEqual({});
   });
 
   it('fait l’aller-retour filtres → URL → filtres', () => {
@@ -54,5 +58,28 @@ describe('Filtres dans l’URL', () => {
 
     expect(filtersFromSearch(toFiltersSearch(filters)).toSnapshot()).toEqual(filters.toSnapshot());
     expect(toFiltersSearch(ParkingFilters.DEFAULT)).toEqual({});
+  });
+
+  describe('avec les valeurs par défaut choisies dans les Réglages', () => {
+    const base = filtersWith({ radiusMeters: 5000, pricing: 'all' });
+
+    it('part du rayon et de la gratuité par défaut quand l’URL ne dit rien', () => {
+      const filters = filtersFromSearch({}, base);
+
+      expect(filters.radius.meters).toBe(5000);
+      expect(filters.pricing).toBe('all');
+    });
+
+    it('garde un choix égal au défaut de l’app mais différent du défaut de la personne', () => {
+      const chosen = filtersWith({ radiusMeters: 2000, pricing: 'free' });
+
+      const search = toFiltersSearch(chosen, base);
+
+      expect(search).toEqual({ radius: 2000, pricing: 'free' });
+      expect(filtersFromSearch(validateFiltersSearch({ ...search }), base).toSnapshot()).toEqual(
+        chosen.toSnapshot(),
+      );
+      expect(toFiltersSearch(base, base)).toEqual({});
+    });
   });
 });

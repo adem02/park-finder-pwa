@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { InMemoryPreferencesStore } from '@infrastructure/in-memory/in-memory-preferences.store';
 import { Availability } from '@domain/availability/availability';
 import { ParkingScore } from '@domain/vote/parking-score';
 import { ParkingPreviewCard } from '@ui/features/map/parking-preview-card';
@@ -94,5 +95,32 @@ describe('ParkingPreviewCard', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Fermer' }));
 
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('ouvre directement l’appli GPS choisie dans les Réglages', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { container } = createTestContainer([]);
+    renderInApp(<ParkingPreviewCard parking={aParking()} now={NOW} onClose={() => {}} />, {
+      ...container,
+      preferences: new InMemoryPreferencesStore({ navApp: 'waze' }),
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Y aller' }));
+
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('waze.com'), '_blank', 'noopener');
+    expect(screen.queryByRole('dialog', { name: 'Y aller avec…' })).not.toBeInTheDocument();
+    open.mockRestore();
+  });
+
+  it('propose les applis si celle choisie n’est pas disponible ici (Plans hors Apple)', async () => {
+    const { container } = createTestContainer([]);
+    renderInApp(<ParkingPreviewCard parking={aParking()} now={NOW} onClose={() => {}} />, {
+      ...container,
+      preferences: new InMemoryPreferencesStore({ navApp: 'apple-plans' }),
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Y aller' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Y aller avec…' })).toBeInTheDocument();
   });
 });

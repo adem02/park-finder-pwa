@@ -1,0 +1,219 @@
+.page {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + var(--space-md)) calc(var(--safe-right) + var(--space-md))
+    calc(var(--safe-bottom) + var(--space-xl)) calc(var(--safe-left) + var(--space-md));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-page-title);
+}
+
+/* Une carte de page par section, comme le Profil. */
+.section {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.sectionTitle {
+  margin: 0;
+  font: var(--text-section-title);
+}
+
+.hint,
+.version {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  text-decoration: none;
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font: 800 calc(22px * var(--text-scale)) / 1.2 var(--font-figures);
+}
+
+.previewPlate {
+  padding: 2px 10px;
+  border-radius: var(--radius-plate);
+  font: 800 calc(17px * var(--text-scale)) / 1.3 var(--font-family);
+  color: var(--color-on-free);
+  background: var(--color-free);
+}
+
+/* Cartes de choix illustrées */
+.cardGroup {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-sm);
+  padding: 0;
+  font: var(--text-card-title);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.choiceCard {
+  position: relative;
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 2px transparent;
+  cursor: pointer;
+}
+
+.choiceCard:has(.radio:checked) {
+  background: var(--color-primary-surface);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.choiceCard:has(.radio:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cardLabel {
+  font: var(--text-body);
+  font-weight: 700;
+}
+
+.picture {
+  display: block;
+}
+
+/* Mini-aperçus : un bout de carte et un pin, dans le thème concerné. */
+.mini {
+  position: relative;
+  display: block;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.mini::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 6px;
+  border: 2px solid var(--pin-edge, #ffffff);
+  background: var(--pin-fill, #12a150);
+  box-shadow: 0 0 0 4px var(--pin-halo, rgb(18 161 80 / 0.22));
+}
+
+.miniSoleil {
+  background: linear-gradient(160deg, #eef0f2 0 60%, #dfe3e8 60%);
+}
+
+.miniLune {
+  --pin-edge: #101c36;
+  --pin-fill: #39ff88;
+  --pin-halo: rgb(57 255 136 / 0.4);
+
+  background: linear-gradient(160deg, #13203d 0 60%, #0c162d 60%);
+}
+
+.miniAuto {
+  background: linear-gradient(135deg, #eef0f2 0 50%, #101c36 50%);
+}
+
+.miniSysteme {
+  background: linear-gradient(90deg, #eef0f2 0 50%, #101c36 50%);
+}
+
+.miniHalo {
+  background: #e7eaee;
+}
+
+.miniBulles {
+  background: #e7eaee;
+}
+
+.miniBulles::after {
+  width: 34px;
+  margin-left: -17px;
+  border-radius: 9px;
+  border-color: #12a150;
+  background: #ffffff;
+  box-shadow: 0 3px 6px rgb(14 27 46 / 0.3);
+}
+
+.miniCadran,
+.miniFrise {
+  background: var(--color-surface);
+}
+
+.miniCadran::after {
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 6px solid #eef1f5;
+  border-top-color: #12a150;
+  border-right-color: #12a150;
+  background: transparent;
+  box-shadow: none;
+}
+
+.miniFrise::after {
+  width: 80%;
+  height: 10px;
+  margin: -5px 0 0 -40%;
+  border-radius: 5px;
+  border: 0;
+  background: linear-gradient(90deg, #12a150 0 35%, #eef1f5 35% 55%, #12a150 55% 70%, #eef1f5 70%);
+  box-shadow: none;
+}

@@ -7,6 +7,8 @@ import { resolveTheme, type Theme } from './theme';
 export interface ThemeSnapshot {
   readonly theme: Theme;
   readonly preferences: DisplayPreferences;
+  /** Le thème vient de basculer tout seul (Soleil et lune) : de quoi l'annoncer et proposer de garder l'autre. */
+  readonly autoSwitchedTo: Theme | null;
 }
 
 /** Couleur de la barre du téléphone : la plaque bleue le jour, le bleu nuit la nuit. */
@@ -30,6 +32,8 @@ export class ThemeController {
   private holds = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private fadeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** « Garder Soleil » : ce thème jusqu'à la prochaine bascule, sans rien enregistrer. */
+  private override: { theme: Theme; until: Date } | null = null;
 
   constructor(
     private readonly store: PreferencesStore,
@@ -37,7 +41,7 @@ export class ThemeController {
     private readonly lastPosition: () => CoordinatesSnapshot | null,
   ) {
     const preferences = store.read();
-    this.snapshot = { preferences, theme: this.resolve(preferences).theme };
+    this.snapshot = { preferences, theme: this.resolve(preferences).theme, autoSwitchedTo: null };
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -69,8 +73,27 @@ export class ThemeController {
   /** Un choix de la personne s'applique tout de suite, même fiche ouverte. */
   readonly setPreferences = (preferences: DisplayPreferences): void => {
     this.store.write(preferences);
-    this.snapshot = { ...this.snapshot, preferences };
+    // « Garder Soleil » tient jusqu'à la prochaine bascule, sauf si la personne change de thème.
+    if (preferences.theme !== this.snapshot.preferences.theme) this.override = null;
+    this.snapshot = { ...this.snapshot, preferences, autoSwitchedTo: null };
     this.refresh(false);
+  };
+
+  /** Garde le thème d'avant la bascule automatique, jusqu'à la prochaine bascule. */
+  readonly keepPrevious = (): void => {
+    const switched = this.snapshot.autoSwitchedTo;
+    const resolved = this.resolve(this.snapshot.preferences);
+    if (!switched || !resolved.until) return;
+    this.override = { theme: switched === 'lune' ? 'soleil' : 'lune', until: resolved.until };
+    this.snapshot = { ...this.snapshot, autoSwitchedTo: null };
+    this.refresh(false);
+  };
+
+  /** Ferme l'annonce de la bascule sans rien changer. */
+  readonly dismissAutoSwitch = (): void => {
+    if (!this.snapshot.autoSwitchedTo) return;
+    this.snapshot = { ...this.snapshot, autoSwitchedTo: null };
+    this.listeners.forEach((listener) => listener());
   };
 
   /** Tant qu'une fiche est ouverte, la bascule automatique attend. */
@@ -86,6 +109,10 @@ export class ThemeController {
   };
 
   private resolve(preferences: DisplayPreferences) {
+    if (this.override) {
+      if (this.clock.now() < this.override.until) return this.override;
+      this.override = null;
+    }
     return resolveTheme({
       preference: preferences.theme,
       now: this.clock.now(),
@@ -101,7 +128,14 @@ export class ThemeController {
 
     const themeChanges = resolved.theme !== this.snapshot.theme;
     if (themeChanges && automatic && this.holds > 0) return;
-    if (themeChanges) this.snapshot = { ...this.snapshot, theme: resolved.theme };
+    if (themeChanges) {
+      const announced = automatic && this.snapshot.preferences.theme === 'auto';
+      this.snapshot = {
+        ...this.snapshot,
+        theme: resolved.theme,
+        autoSwitchedTo: announced ? resolved.theme : null,
+      };
+    }
     this.applyToDocument(themeChanges);
     this.listeners.forEach((listener) => listener());
   }

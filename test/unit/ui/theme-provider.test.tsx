@@ -2,7 +2,10 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DisplayPreferences } from '@application/ports/preferences.port';
+import {
+  DEFAULT_DISPLAY_PREFERENCES,
+  type DisplayPreferences,
+} from '@application/ports/preferences.port';
 import { InMemoryPreferencesStore } from '@infrastructure/in-memory/in-memory-preferences.store';
 import { SystemClock } from '@infrastructure/time/system-clock';
 import { ContainerProvider } from '@ui/app/container-context';
@@ -139,9 +142,7 @@ describe('ThemeProvider', () => {
     const store = new InMemoryPreferencesStore();
     renderTheme(
       store,
-      <Probe
-        next={{ theme: 'soleil', textSize: 'grande', pinStyle: 'halo', freeSchema: 'cadran' }}
-      />,
+      <Probe next={{ ...DEFAULT_DISPLAY_PREFERENCES, theme: 'soleil', textSize: 'grande' }} />,
     );
     expect(html().dataset.theme).toBe('lune');
 
@@ -150,10 +151,9 @@ describe('ThemeProvider', () => {
     expect(html().dataset.theme).toBe('soleil');
     expect(html().dataset.textSize).toBe('grande');
     expect(store.read()).toEqual({
+      ...DEFAULT_DISPLAY_PREFERENCES,
       theme: 'soleil',
       textSize: 'grande',
-      pinStyle: 'halo',
-      freeSchema: 'cadran',
     });
   });
 });

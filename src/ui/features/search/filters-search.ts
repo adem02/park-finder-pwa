@@ -10,14 +10,15 @@ import {
 
 /**
  * Filtres tels qu'ils vivent dans l'URL (`/?radius=5000&verified=true`), partagés par la carte et la liste.
- * Seuls les critères qui s'écartent des valeurs par défaut y figurent : l'URL reste courte et partageable.
+ * Seuls les critères qui s'écartent des valeurs par défaut **de la personne** (rayon et gratuité choisis
+ * dans les Réglages) y figurent : l'URL reste courte et partageable.
  */
 export interface FiltersSearch {
   readonly radius?: number;
   readonly minSpots?: number;
   readonly available?: true;
   readonly verified?: true;
-  readonly pricing?: Exclude<PricingFilter, 'free'>;
+  readonly pricing?: PricingFilter;
   readonly sort?: Exclude<ParkingSort, 'distance'>;
 }
 
@@ -35,18 +36,16 @@ const isTrue = (value: unknown): boolean => value === true || value === 'true' |
 export function validateFiltersSearch(raw: Record<string, unknown>): FiltersSearch {
   const radius = asNumber(raw.radius);
   const minSpots = asNumber(raw.minSpots);
-  const filters = ParkingFilters.DEFAULT;
 
+  // Une valeur valide reste même si elle égale le défaut de l'app : celui de la personne peut différer.
   return {
-    ...(radius !== undefined &&
-    radius !== filters.radius.meters &&
-    (SEARCH_RADIUS_VALUES as readonly number[]).includes(radius)
+    ...(radius !== undefined && (SEARCH_RADIUS_VALUES as readonly number[]).includes(radius)
       ? { radius }
       : {}),
     ...(minSpots !== undefined && Number.isInteger(minSpots) && minSpots > 0 ? { minSpots } : {}),
     ...(isTrue(raw.available) ? { available: true as const } : {}),
     ...(isTrue(raw.verified) ? { verified: true as const } : {}),
-    ...(isPricingFilter(raw.pricing) && raw.pricing !== 'free' ? { pricing: raw.pricing } : {}),
+    ...(isPricingFilter(raw.pricing) ? { pricing: raw.pricing } : {}),
     ...(isParkingSort(raw.sort) && raw.sort !== 'distance' ? { sort: raw.sort } : {}),
   };
 }
@@ -60,18 +59,31 @@ export const toFiltersInput = (search: FiltersSearch): ParkingFiltersInput => ({
   sort: search.sort,
 });
 
-/** Filtres de l'URL, déjà validés par `validateFiltersSearch` : la création ne peut pas échouer. */
-export const filtersFromSearch = (search: FiltersSearch): ParkingFilters => {
-  const filters = ParkingFilters.create(toFiltersInput(search));
-  return filters.ok ? filters.value : ParkingFilters.DEFAULT;
+/**
+ * Filtres de l'URL, déjà validés par `validateFiltersSearch` ; ce que l'URL ne dit pas vient de `base`
+ * (les valeurs par défaut de la personne). La création ne peut pas échouer.
+ */
+export const filtersFromSearch = (
+  search: FiltersSearch,
+  base: ParkingFilters = ParkingFilters.DEFAULT,
+): ParkingFilters => {
+  const filters = ParkingFilters.create({
+    ...toFiltersInput(search),
+    radiusMeters: search.radius ?? base.radius.meters,
+    pricing: search.pricing ?? base.pricing,
+  });
+  return filters.ok ? filters.value : base;
 };
 
-export const toFiltersSearch = (filters: ParkingFilters): FiltersSearch =>
-  validateFiltersSearch({
-    radius: filters.radius.meters,
-    minSpots: filters.minSpots,
-    available: filters.availableOnly,
-    verified: filters.verifiedOnly,
-    pricing: filters.pricing,
-    sort: filters.sort,
-  });
+/** L'URL des filtres : seulement ce qui s'écarte de `base`. */
+export const toFiltersSearch = (
+  filters: ParkingFilters,
+  base: ParkingFilters = ParkingFilters.DEFAULT,
+): FiltersSearch => ({
+  ...(filters.radius.meters !== base.radius.meters ? { radius: filters.radius.meters } : {}),
+  ...(filters.minSpots > 0 ? { minSpots: filters.minSpots } : {}),
+  ...(filters.availableOnly ? { available: true as const } : {}),
+  ...(filters.verifiedOnly ? { verified: true as const } : {}),
+  ...(filters.pricing !== base.pricing ? { pricing: filters.pricing } : {}),
+  ...(filters.sort !== 'distance' ? { sort: filters.sort } : {}),
+});

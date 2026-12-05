@@ -8,6 +8,7 @@ import { IconButton } from '../../components/icon-button';
 import { LocateIcon, PlusIcon } from '../../components/icons';
 import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { useHeightCssVariable } from '../../hooks/use-height-css-variable';
+import { ParkingFilters } from '@domain/search/parking-filters';
 import { useNow } from '../../hooks/use-now';
 import { LazyMapView as MapView } from '../../map/lazy-map-view';
 import type { MapViewHandle } from '../../map/map-view';
@@ -23,6 +24,8 @@ import { nearbyErrorMessage } from '../search/messages';
 import { useNearbyParkings } from '../search/use-nearby-parkings';
 import { ParkingPreviewCard } from './parking-preview-card';
 import { PinLegend } from './pin-legend';
+import { AutoSwitchBanner } from './auto-switch-banner';
+import { QuickSettings } from './quick-settings';
 import { useTheme } from '../../theme/theme-provider';
 import styles from './map-page.module.css';
 
@@ -34,7 +37,11 @@ const FIRST_FIX_RECENTER_METERS = 30;
  * La carte s'affiche tout de suite, sur la dernière position connue ou sur Reims, sans attendre le
  * GPS ; le point suit ensuite la personne (decisions.md, 2026-12-02), la caméra ne la suit pas.
  */
-export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
+export function MapPage({
+  filters,
+  onFiltersChange,
+  defaults = ParkingFilters.DEFAULT,
+}: SearchPageProps) {
   const { dataSource } = useContainer();
   const { theme, preferences } = useTheme();
   const { locateUser } = useUseCases();
@@ -107,6 +114,7 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
 
       <div className={styles.top}>
         <header className={styles.topBar}>
+          <QuickSettings />
           <h1 className={styles.title}>PlaceGratos</h1>
           <p className={styles.count} aria-live="polite">
             {parkings.isFetching && count === undefined
@@ -114,10 +122,15 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
               : parkingsCountLabel(count ?? 0, filters.radius.meters)}
           </p>
           {dataSource === 'demo' && <span className={styles.demo}>Démo</span>}
-          <FiltersButton activeCount={filters.activeCount()} onClick={() => setFiltersOpen(true)} />
+          <FiltersButton
+            activeCount={filters.activeCount(defaults)}
+            onClick={() => setFiltersOpen(true)}
+          />
         </header>
 
-        <ActiveFilterChips filters={filters} onChange={onFiltersChange} />
+        <AutoSwitchBanner />
+
+        <ActiveFilterChips filters={filters} defaults={defaults} onChange={onFiltersChange} />
 
         {!live.live && live.reason && (
           <p className={styles.banner} role="status">
@@ -158,6 +171,7 @@ export function MapPage({ filters, onFiltersChange }: SearchPageProps) {
       </div>
 
       <FiltersSheet
+        defaults={defaults}
         open={filtersOpen}
         filters={filters}
         onClose={() => setFiltersOpen(false)}

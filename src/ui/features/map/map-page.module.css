@@ -204,3 +204,50 @@
 .unknown {
   background-color: var(--color-unknown);
 }
+
+/* Annonce de la bascule Soleil ↔ Lune, flottante sous la barre du haut. */
+.autoSwitch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 6px 6px 6px var(--space-md);
+  background: var(--color-surface-floating);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-floating);
+  box-shadow: var(--shadow-floating);
+  backdrop-filter: blur(16px);
+}
+
+.autoSwitchText {
+  flex: 1;
+  margin: 0;
+  font: var(--text-caption);
+  font-weight: 700;
+}
+
+.autoSwitchKeep {
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  font: var(--text-caption);
+  font-weight: 700;
+  color: var(--color-primary-text);
+  background: var(--color-primary-surface);
+  cursor: pointer;
+}
+
+.quickSettings {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.allSettings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  font: var(--text-card-title);
+  text-decoration: none;
+  color: var(--color-primary-text);
+}

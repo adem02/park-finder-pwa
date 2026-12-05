@@ -134,4 +134,37 @@ describe('ListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retirer les filtres' }));
     expect(await screen.findByText('3 parkings gratuits à 5 km')).toBeInTheDocument();
   });
+
+  it('ne signale pas comme filtre actif le rayon choisi par défaut dans les Réglages', async () => {
+    const mine = filtersWith({ radiusMeters: 5000 });
+    const { container } = createTestContainer(records);
+    renderInApp(
+      <ListPage filters={mine} defaults={mine} onFiltersChange={() => undefined} />,
+      container,
+    );
+
+    await screen.findByRole('button', { name: /Filtres/ });
+    expect(screen.queryByRole('list', { name: 'Filtres actifs' })).not.toBeInTheDocument();
+  });
+
+  it('« Retirer les filtres » revient aux valeurs par défaut de la personne', async () => {
+    const mine = filtersWith({ pricing: 'all' });
+    let latest = mine;
+    const { container } = createTestContainer(records);
+    renderInApp(
+      <ListPage
+        filters={filtersWith({ pricing: 'partial', minSpots: 50 })}
+        defaults={mine}
+        onFiltersChange={(next) => {
+          latest = next;
+        }}
+      />,
+      container,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer les filtres' }));
+
+    expect(latest.pricing).toBe('all');
+    expect(latest.minSpots).toBe(0);
+  });
 });

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { DisplayPreferences } from '@application/ports/preferences.port';
 import { useContainer } from '../app/container-context';
-import { readLastKnownPosition } from '../features/location/use-live-position';
+import { readLastKnownPosition } from '../features/location/last-position';
 import { ThemeController } from './theme-controller';
 import type { Theme } from './theme';
 
@@ -18,6 +18,10 @@ interface ThemeContextValue {
   readonly preferences: DisplayPreferences;
   readonly setPreferences: (next: DisplayPreferences) => void;
   readonly hold: () => () => void;
+  /** Le thème vient de basculer tout seul : `Theme`, sinon null. */
+  readonly autoSwitchedTo: Theme | null;
+  readonly keepPrevious: () => void;
+  readonly dismissAutoSwitch: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -30,7 +34,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
 
   const value = useMemo(
-    () => ({ ...snapshot, setPreferences: controller.setPreferences, hold: controller.hold }),
+    () => ({
+      ...snapshot,
+      setPreferences: controller.setPreferences,
+      hold: controller.hold,
+      keepPrevious: controller.keepPrevious,
+      dismissAutoSwitch: controller.dismissAutoSwitch,
+    }),
     [snapshot, controller],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
