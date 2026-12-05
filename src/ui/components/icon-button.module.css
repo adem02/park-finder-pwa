@@ -4,7 +4,9 @@
   border: 0;
   cursor: pointer;
   color: var(--color-text-primary);
-  transition: transform 120ms ease;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .button:active {

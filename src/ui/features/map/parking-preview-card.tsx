@@ -12,6 +12,7 @@ import { DirectionsSheet } from '../parking/directions-sheet';
 import { FreeNow } from '../parking/free-now/free-now';
 import { PARKING_KIND_LABELS } from '../parking/parking-kind-labels';
 import { useGoThere } from '../parking/use-go-there';
+import { useDragDismiss } from '../../hooks/use-drag-dismiss';
 import styles from './parking-preview-card.module.css';
 
 interface ParkingPreviewCardProps {
@@ -27,6 +28,7 @@ interface ParkingPreviewCardProps {
 export function ParkingPreviewCard({ parking, now, onClose }: ParkingPreviewCardProps) {
   const { getDirections } = useUseCases();
   const { preferences } = useTheme();
+  const { ref: cardRef, handlers: dragToClose } = useDragDismiss<HTMLElement>(onClose);
   const directions = useMemo(
     () => getDirections.execute({ destination: parking.coordinates, label: parking.name }),
     [getDirections, parking],
@@ -40,8 +42,9 @@ export function ParkingPreviewCard({ parking, now, onClose }: ParkingPreviewCard
   else if (spots !== null && reportedAt) freeLabel = `libres · ${formatTimeAgo(reportedAt, now)}`;
 
   return (
-    <article className={styles.card} aria-label={`Parking ${parking.name}`}>
-      <header className={styles.header}>
+    <article ref={cardRef} className={styles.card} aria-label={`Parking ${parking.name}`}>
+      {/* On glisse l'aperçu vers le bas par son en-tête pour le fermer. */}
+      <header className={styles.header} {...dragToClose}>
         <div className={styles.titles}>
           <h2 className={styles.name}>{parking.name}</h2>
           <p className={styles.meta}>

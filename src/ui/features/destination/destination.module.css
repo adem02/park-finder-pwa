@@ -1,150 +1,83 @@
-/* Feuille « Où allez-vous ? » : flottante, au-dessus de la barre d'onglets. */
+/* Feuille « Où allez-vous ? » : verre dépoli, flottante au-dessus de la barre d'onglets. */
 .sheet {
   display: grid;
-  gap: var(--space-sm);
-  margin: 0 12px 10px;
-  padding: 6px var(--space-md) var(--space-md);
+  margin: 0 10px 10px;
+  padding: 0 8px 8px;
   background: var(--color-surface-floating);
-  border: 1px solid var(--color-line);
   border-radius: var(--radius-sheet);
   box-shadow: var(--shadow-floating);
-  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
 }
 
-/* Repliée, un glissé vertical ouvre la feuille ; ouverte, elle défile (seule la poignée la referme). */
-.sheet:not(.open) {
-  touch-action: pan-x;
-}
-
-.open {
-  max-height: calc(100dvh - var(--safe-top) - var(--tab-bar-total, 0px) - 120px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+/* Le haut de la feuille (poignée, champ ou destination) se glisse : il ne fait pas défiler la page. */
+.top {
+  display: grid;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .handle {
-  justify-self: center;
-  touch-action: none;
-  /* Zone de saisie plus large que le trait, pour l'attraper au doigt. */
-  box-sizing: content-box;
-  padding: 8px 40px;
-  background-clip: content-box;
+  display: grid;
+  place-items: center;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.handleBar {
   width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-border);
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+  transition: width var(--duration-fast) var(--ease-out);
+}
+
+.handle:hover .handleBar,
+.handle:focus-visible .handleBar {
+  width: 44px;
 }
 
 .field {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: 56px;
+  gap: 10px;
+  min-height: 48px;
   padding: 0 var(--space-md);
   border: 0;
-  border-radius: var(--radius-md);
-  font: var(--text-card-title);
+  border-radius: var(--radius-full);
+  font: 600 calc(17px * var(--text-scale)) / 1.2 var(--font-family);
   color: var(--color-text-secondary);
-  background: var(--color-surface-2);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
   cursor: pointer;
   text-align: left;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
-.search,
-.results {
-  display: grid;
-  gap: var(--space-md);
+.field:active,
+.row:active,
+.parking:active {
+  transform: scale(0.98);
 }
 
-.searchHeader,
+.fieldIcon {
+  flex: none;
+  color: var(--color-primary-text);
+}
+
 .resultsHeader {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-}
-
-.searchLabel {
-  flex: 1;
-}
-
-.input {
-  width: 100%;
-  min-height: 56px;
-  box-sizing: border-box;
-  padding: 0 var(--space-md);
-  border: 2px solid var(--color-primary);
-  border-radius: var(--radius-md);
-  font: var(--text-card-title);
-  color: var(--color-text-primary);
-  background: var(--color-surface);
-}
-
-.list,
-.shortcuts {
-  display: grid;
-  gap: var(--space-xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.place,
-.add,
-.row {
-  display: grid;
-  width: 100%;
-  min-height: 52px;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-md);
-  border: 0;
-  border-radius: var(--radius-md);
-  text-align: left;
-  color: var(--color-text-primary);
-  background: var(--color-surface-2);
-  cursor: pointer;
-}
-
-.placeLabel,
-.rowName {
-  font: var(--text-body);
-  font-weight: 700;
-}
-
-.placeDetail {
-  font: var(--text-caption);
-  color: var(--color-text-secondary);
-}
-
-.add {
-  align-items: center;
-  font: var(--text-body);
-  font-weight: 700;
-  color: var(--color-primary-text);
-}
-
-.subtitle {
-  margin: 0 0 var(--space-xs);
-  font: var(--text-caption);
-  font-weight: 700;
-  color: var(--color-text-secondary);
-}
-
-.error {
-  margin: 0;
-  font: var(--text-caption);
-  color: var(--color-danger-text);
-}
-
-.empty {
-  margin: 0;
-  font: var(--text-caption);
-  color: var(--color-text-secondary);
+  padding: 0 2px 2px var(--space-sm);
 }
 
 .destination {
   flex: 1;
   display: grid;
-  gap: 2px;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -161,18 +94,160 @@
 
 .destinationName {
   margin: 0;
-  font: var(--text-section-title);
-  overflow-wrap: anywhere;
+  font: 700 calc(20px * var(--text-scale)) / 1.25 var(--font-family);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resultsHeader .leave {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+
+/* Partie dépliable : la hauteur suit le doigt, puis se pose avec un ressort (use-expandable.ts).
+   Plafond : la barre du haut et les boutons flottants (Ajouter, Me localiser) restent visibles. */
+.more {
+  height: 0;
+  /* Jamais moins de 160 px : en paysage (téléphone sur support), la liste reste atteignable. */
+  max-height: max(160px, calc(100dvh - var(--safe-top) - var(--tab-bar-total, 0px) - 340px));
+  overflow: hidden;
+  transition: height var(--duration-sheet) var(--ease-spring);
+}
+
+.sheet[data-destination-expanded='true'] .more {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.moreContent {
+  display: grid;
+  gap: 14px;
+  padding: 10px 0 2px;
+}
+
+/* ---------- Listes groupées (feuille et recherche) ---------- */
+.group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.group > li + li {
+  box-shadow: inset 0 0.5px 0 var(--color-line);
+}
+
+.groupSection {
+  display: grid;
+  gap: 6px;
+}
+
+.groupTitle {
+  margin: 0 0 0 14px;
+  font: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.row,
+.parking {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 58px;
+  padding: var(--space-sm) 14px var(--space-sm) 10px;
+  border: 0;
+  text-align: left;
+  color: var(--color-text-primary);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .row {
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 38px 1fr;
+  column-gap: 12px;
+}
+
+.row:hover,
+.parking:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+}
+
+.rowIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  color: var(--color-primary-text);
+  background: var(--color-primary-surface);
+}
+
+.rowText {
+  display: grid;
+  min-width: 0;
+}
+
+.rowLabel,
+.rowDetail,
+.parkingName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowLabel,
+.parkingName {
+  font: 600 calc(17px * var(--text-scale)) / 1.3 var(--font-family);
+}
+
+.rowDetail {
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.rowAction {
+  color: var(--color-primary-text);
+}
+
+.savedRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  column-gap: var(--space-md);
+}
+
+.edit {
+  min-height: 44px;
+  margin-right: 10px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  font: var(--text-caption);
+  font-weight: 700;
+  color: var(--color-primary-text);
+  background: var(--color-primary-surface);
+  cursor: pointer;
+}
+
+.parking {
+  grid-template-columns: 64px 1fr;
+  column-gap: 12px;
 }
 
 .walk {
   display: grid;
+  justify-items: center;
   font: var(--text-caption);
   color: var(--color-text-secondary);
 }
@@ -180,6 +255,22 @@
 .walk strong {
   font: 800 calc(22px * var(--text-scale)) / 1 var(--font-figures);
   color: var(--color-text-primary);
+}
+
+.status {
+  margin: 0;
+  padding: var(--space-xs) 14px;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font: var(--text-caption);
+  color: var(--color-danger-text);
+  background: var(--color-danger-surface);
 }
 
 .visuallyHidden {
@@ -191,20 +282,127 @@
   white-space: nowrap;
 }
 
-.savedRow {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-xs);
+/* ---------- Recherche plein écran ---------- */
+.screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-text-primary);
+  background: var(--color-background);
 }
 
-.edit {
-  min-height: 52px;
-  padding: 0 var(--space-md);
+.screen[open] {
+  display: flex;
+  animation: screen-in 280ms var(--ease-out);
+}
+
+.screen::backdrop {
+  background: transparent;
+}
+
+.screenBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.screenBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 12px) 10px
+    calc(var(--safe-left) + 6px);
+  background: color-mix(in srgb, var(--color-background) 86%, transparent);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+  box-shadow: 0 0.5px 0 var(--color-line);
+}
+
+.screenBar .back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--color-text-primary);
+}
+
+.inputWrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.inputIcon {
+  position: absolute;
+  left: 14px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 var(--space-md) 0 44px;
   border: 0;
-  border-radius: var(--radius-md);
-  font: var(--text-caption);
-  font-weight: 700;
-  color: var(--color-primary-text);
-  background: var(--color-surface-2);
-  cursor: pointer;
+  border-radius: var(--radius-full);
+  /* 17 px : sous 16 px, iOS zoome sur le champ. */
+  font: 500 calc(17px * var(--text-scale)) / 1.2 var(--font-family);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    var(--shadow-card);
+  outline: none;
+  appearance: none;
+}
+
+.input:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.screenScroll {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: var(--space-md) calc(var(--safe-right) + var(--space-md))
+    calc(var(--safe-bottom) + var(--space-lg)) calc(var(--safe-left) + var(--space-md));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Grand écran : la recherche reste une colonne lisible au centre. */
+@media (min-width: 1024px) {
+  .screenBar,
+  .screenScroll {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
 }

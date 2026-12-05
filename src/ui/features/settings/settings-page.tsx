@@ -97,7 +97,7 @@ export function SettingsPage({ user }: { user: CurrentUser }) {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <BackButton variant="plain" />
+        <BackButton />
         <h1 className={styles.title}>Réglages</h1>
       </header>
 

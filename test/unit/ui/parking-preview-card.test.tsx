@@ -97,6 +97,20 @@ describe('ParkingPreviewCard', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('se ferme quand on la glisse vers le bas par son en-tête', async () => {
+    const onClose = vi.fn();
+
+    render(<ParkingPreviewCard parking={aParking()} now={NOW} onClose={onClose} />);
+    const header = (await screen.findByRole('heading', { level: 2 })).closest(
+      'header',
+    ) as HTMLElement;
+    fireEvent.pointerDown(header, { clientY: 400, pointerId: 1 });
+    fireEvent.pointerMove(header, { clientY: 560, pointerId: 1 });
+    fireEvent.pointerUp(header, { clientY: 560, pointerId: 1 });
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('ouvre directement l’appli GPS choisie dans les Réglages', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const { container } = createTestContainer([]);

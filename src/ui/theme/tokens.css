@@ -22,7 +22,7 @@
   --color-background: #f3f5f8;
   --color-surface: #ffffff;
   --color-surface-2: #eef1f5;
-  --color-surface-floating: rgb(255 255 255 / 0.94);
+  --color-surface-floating: rgb(255 255 255 / 0.86);
   --color-text-primary: #0e1b2e;
   --color-text-secondary: #5b6678;
   --color-border: #d5dbe3;
@@ -34,8 +34,11 @@
   --color-map-placeholder: #e7eaee;
 
   --shadow-card: 0 1px 2px rgb(14 27 46 / 0.06);
-  --shadow-floating: 0 1px 2px rgb(14 27 46 / 0.06), 0 12px 32px -8px rgb(14 27 46 / 0.22);
-  --shadow-sheet: 0 -1px 2px rgb(14 27 46 / 0.06), 0 -12px 32px -8px rgb(14 27 46 / 0.22);
+  /* Ombres étagées : un liseré, une ombre de contact, une grande ombre diffuse (effet flottant). */
+  --shadow-floating:
+    0 0 0 0.5px rgb(14 27 46 / 0.08), 0 2px 6px rgb(14 27 46 / 0.06),
+    0 18px 40px -14px rgb(14 27 46 / 0.28);
+  --shadow-sheet: 0 0 0 0.5px rgb(14 27 46 / 0.08), 0 -18px 48px -16px rgb(14 27 46 / 0.3);
   --shadow-primary: 0 8px 20px -6px rgb(23 86 200 / 0.55);
 
   --space-xs: 4px;
@@ -64,6 +67,14 @@
   --radius-floating: 24px;
   --radius-sheet: 28px;
   --radius-plate: 6px;
+
+  /* Verre dépoli des surfaces flottantes posées sur la carte. */
+  --glass: saturate(180%) blur(24px);
+  /* Mouvement : ressort amorti des feuilles (suivi du doigt puis retour), sortie douce du reste. */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-sheet: 420ms;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -101,7 +112,7 @@ html[data-text-size='tres-grande'] {
   --color-background: #101c36;
   --color-surface: #1a2a4d;
   --color-surface-2: #22355c;
-  --color-surface-floating: rgb(26 42 77 / 0.92);
+  --color-surface-floating: rgb(26 42 77 / 0.84);
   --color-text-primary: #f4f7ff;
   --color-text-secondary: #a9b6cf;
   --color-border: #2c4170;

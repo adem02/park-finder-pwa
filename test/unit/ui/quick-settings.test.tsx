@@ -20,7 +20,9 @@ describe('QuickSettings', () => {
   it('ouvre les réglages qu’on change en voiture, sans tout reprendre', async () => {
     const { preferences } = renderQuick();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Réglages rapides' }));
+    const button = await screen.findByRole('button', { name: 'Réglages rapides' });
+    expect(button.querySelector('[data-icon="gear"]')).not.toBeNull();
+    fireEvent.click(button);
     const sheet = await screen.findByRole('dialog', { name: 'Réglages rapides' });
 
     fireEvent.click(within(sheet).getByRole('radio', { name: 'Lune' }));

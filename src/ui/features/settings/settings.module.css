@@ -7,15 +7,26 @@
     calc(var(--safe-bottom) + var(--space-xl)) calc(var(--safe-left) + var(--space-md));
 }
 
+/* Barre du haut collée en verre dépoli : le bouton Retour reste à portée, même en bas de page. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-md);
+  margin: calc(-1 * (var(--safe-top) + var(--space-md))) calc(-1 * var(--space-md)) 0;
+  padding: calc(var(--safe-top) + var(--space-sm)) var(--space-md) var(--space-sm);
+  background: color-mix(in srgb, var(--color-background) 80%, transparent);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+  box-shadow: 0 0.5px 0 var(--color-line);
 }
 
 .title {
   margin: 0;
   font: var(--text-page-title);
+  letter-spacing: -0.015em;
 }
 
 /* Une carte de page par section, comme le Profil. */

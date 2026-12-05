@@ -101,7 +101,7 @@ export function ListPage({
         {dataSource === 'demo' && <span className={styles.demo}>Démo</span>}
         {destination && (
           <IconButton
-            label="Revenir autour de moi"
+            label="Quitter la destination"
             variant="plain"
             onClick={() => onDestinationChange(null)}
           >
